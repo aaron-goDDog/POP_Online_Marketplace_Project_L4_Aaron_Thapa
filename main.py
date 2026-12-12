@@ -293,5 +293,52 @@ class Marketplace:
             with open(filename, "a") as file:
                 pass
 
+     def load_users(self):
+    # Rebuild the correct subclass object from each saved user record.
+        with open("users.txt", "r") as file:
+            for line in file:
+                data = line.rstrip("\n").split("|")
+                if len(data) not in (4, 5):
+                    continue
+                user_id, username, password, role = data[:4]
+                status = data[4] if len(data) == 5 else "approved"
+                if role not in USER_ROLES:
+                    continue
+                if role == "customer":
+                    user = Customer(user_id, username, password, status)
+                elif role == "seller":
+                    user = Seller(user_id, username, password, status)
+                elif role == "admin":
+                    user = Admin(user_id, username, password, status)
+                else:
+                    continue
+                self.users.append(user)
+
+    def save_users(self):
+    # Convert each user object back into a pipe-separated TXT record.
+        with open("users.txt", "w") as file:
+            for user in self.users:
+                if isinstance(user, Admin):
+                    role = "admin"
+                elif isinstance(user, Seller):
+                    role = "seller"
+                else:
+                    role = "customer"
+                file.write(
+                    f"{user.user_id}|{clean_field(user.username)}|"
+                    f"{clean_field(user.password)}|{role}|{user.status}\n"
+                )
+
+    def create_default_users(self):
+    # Seed sample accounts only on a fresh installation; existing accounts are left untouched.
+        if self.users:
+            return
+        admin = Admin("U001", "AdminA", "admin123")
+        seller = Seller("U002", "SellerA", "seller123", "approved")
+        customer = Customer("U003", "CustomerA", "customer123")
+        self.users.extend([admin, seller, customer])
+        self.save_users()
+        print("\nDefault demonstration accounts created.")
+
 
 
