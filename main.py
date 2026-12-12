@@ -1,5 +1,41 @@
 USER_ROLES = ("customer", "seller", "admin") #created tuples to store valid values.
 
+def clean_field(value):
+# Keeping the TXT file delimiter safe by replacing characters that would split a record.
+    return str(value).replace("|", "/").replace("\n", " ").strip()
+
+
+def pause():
+# Gives the user some time to read the result before the next menu is displayed.
+    input("\nPress Enter to continue...")
+
+
+def get_positive_integer(prompt, allow_zero=False):
+# Convert the typed value to an integer and reject values outside the allowed range.
+    try:
+        number = int(input(prompt))
+        if number < 0 or (number == 0 and not allow_zero):
+            print("Please enter a valid positive number.")
+            return None
+        return number
+    except ValueError:
+        print("Please enter a whole number.")
+        return None
+
+
+def get_positive_float(prompt):
+# Convert the typed value to a decimal and reject zero, negative, or non-numeric input.
+    try:
+        number = float(input(prompt))
+        if number <= 0:
+            print("Please enter a number greater than zero.")
+            return None
+        return number
+    except ValueError:
+        print("Please enter a valid amount.")
+        return None
+
+
 class User:
     def __init__(self, user_id, username, password, status="approved"): 
         #Created constructor for User class to store account details shared by all users
@@ -230,4 +266,32 @@ def process_payment(payment_method, amount):
     #Using Duck typing: any object with a pay(amount) method can be used.
     # This function does not check the payment class; it simply calls its shared pay() method.
     return payment_method.pay(amount)
+
+class Marketplace:
+    def __init__(self):
+    # Store the account details shared by all user roles.
+        self.users = []
+        self.products = []
+        self.categories = set()
+        self.carts = {}       # username -> Cart
+        self.create_files()
+        self.load_users()
+        self.create_default_users()
+        self.load_categories()
+        self.load_products()
+        self.create_default_categories()
+        self.create_default_products()
+        self.load_carts()
+
+    def create_files(self):
+    # Opening each file in append mode creates it if missing without erasing existing data.
+        filenames = [
+            "users.txt", "products.txt", "categories.txt", "carts.txt",
+            "orders.txt", "payments.txt", "reviews.txt", "complaints.txt"
+        ]
+        for filename in filenames:
+            with open(filename, "a") as file:
+                pass
+
+
 
