@@ -212,3 +212,22 @@ class Order:
                   "= Rs.", format(item.subtotal(), ".2f"))
         print("Order total: Rs.", format(self.calculate_total(), ".2f"))
 
+
+class CardPayment:
+    def pay(self, amount):
+    # Both payment classes expose the same method, allowing either to be used interchangeably.
+        print(f"Card payment recorded: Rs.{amount:.2f}")
+        return True
+
+
+class CashPayment:
+    def pay(self, amount):
+        print(f"Cash payment recorded: Rs.{amount:.2f}")
+        return True
+
+
+def process_payment(payment_method, amount):
+    #Using Duck typing: any object with a pay(amount) method can be used.
+    # This function does not check the payment class; it simply calls its shared pay() method.
+    return payment_method.pay(amount)
+
