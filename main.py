@@ -416,5 +416,62 @@ class Marketplace:
         print("Incorrect username or password.")
         return None
     
+    def load_categories(self):
+    # Read one category per line and store unique names in a set.
+        with open("categories.txt", "r") as file:
+            for line in file:
+                category = line.strip()
+                if category:
+                    self.categories.add(category)
+
+    def save_categories(self):
+    # Write categories in sorted order so the TXT file remains easy to inspect.
+        with open("categories.txt", "w") as file:
+            for category in sorted(self.categories):
+                file.write(clean_field(category) + "\n")
+
+    def create_default_categories(self):
+    # Add starter categories only when the saved category list is empty.
+        if not self.categories:
+            self.categories.update({"Electronics", "Stationery", "Home", "Fashion"})
+            self.save_categories()
+
+    def manage_categories(self):
+    # Keep category changes synchronized with the TXT file and prevent deleting categories in use.
+        while True:
+            print("\n========== CATEGORY MANAGEMENT ==========")
+            print("1. View categories")
+            print("2. Add category")
+            print("3. Delete category")
+            print("0. Back")
+            choice = input("Choose: ").strip()
+            if choice == "1":
+                if self.categories:
+                    for category in sorted(self.categories):
+                        print("-", category)
+                else:
+                    print("No categories.")
+            elif choice == "2":
+                category = clean_field(input("New category name: "))
+                if category:
+                    self.categories.add(category)
+                    self.save_categories()
+                    print("Category saved.")
+                else:
+                    print("Category cannot be empty.")
+            elif choice == "3":
+                category = input("Category to delete: ").strip()
+                if any(p.category == category for p in self.products):
+                    print("Cannot delete a category currently used by a product.")
+                elif category in self.categories:
+                    self.categories.remove(category)
+                    self.save_categories()
+                    print("Category deleted.")
+                else:
+                    print("Category not found.")
+            elif choice == "0":
+                break
+            else:
+                print("Invalid choice.")
 
 
