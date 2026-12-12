@@ -380,4 +380,41 @@ class Marketplace:
         if role == "seller":
             print("Your seller account is pending admin approval.")
 
+    def create_admin(self):
+    # Only an existing administrator can reach this menu to add another admin account.
+        print("\n========== CREATE NEW ADMIN ==========")
+        username = clean_field(input("Admin username: "))
+        password = clean_field(input("Admin password: "))
+        if not username or not password:
+            print("Fields cannot be empty.")
+            return
+        if any(user.username == username for user in self.users):
+            print("Username already exists.")
+            return
+        admin = Admin(self.generate_user_id(), username, password)
+        self.users.append(admin)
+        self.save_users()
+        print("New admin created successfully. Admin ID:", admin.user_id)
+
+    def login(self):
+    # Match credentials first, then enforce account suspension and seller approval rules.
+        print("\n========== LOGIN ==========")
+        username = input("Username: ").strip()
+        password = input("Password: ").strip()
+        for user in self.users:
+            if user.username == username and user.password == password:
+                # A suspended account must not be able to enter any dashboard.
+                if user.status == "suspended":
+                    print("This account has been suspended. Please contact an admin.")
+                    return None
+                # Sellers need explicit admin approval before using seller features.
+                if isinstance(user, Seller) and user.status != "approved":
+                    print("Seller account is", user.status + ". Please wait for admin approval.")
+                    return None
+                print("Login successful!")
+                return user
+        print("Incorrect username or password.")
+        return None
+    
+
 
