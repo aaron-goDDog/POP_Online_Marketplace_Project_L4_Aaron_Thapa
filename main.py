@@ -340,5 +340,44 @@ class Marketplace:
         self.save_users()
         print("\nDefault demonstration accounts created.")
 
+    def generate_user_id(self):
+    # Find the largest numeric ID suffix and use the next number to avoid duplicate IDs.
+        highest = 0
+        for user in self.users:
+            try:
+                highest = max(highest, int(user.user_id[1:]))
+            except ValueError:
+                pass
+        return "U" + str(highest + 1)
+
+    def register(self):
+    # Validate the new account details, assign a role, then persist the new user.
+        print("\n========== REGISTRATION ==========")
+        print("1. Customer account")
+        print("2. Seller account (requires admin approval)")
+        choice = input("Choose account type: ").strip()
+        if choice not in ("1", "2"):
+            print("Invalid account type.")
+            return
+        username = clean_field(input("Choose username: "))
+        password = clean_field(input("Choose password: "))
+        if not username or not password:
+            print("Username and password cannot be empty.")
+            return
+        if any(user.username == username for user in self.users):
+            print("Username already exists.")
+            return
+        user_id = self.generate_user_id()
+        if choice == "1":
+            user = Customer(user_id, username, password)
+            role = "customer"
+        else:
+            user = Seller(user_id, username, password, "pending")
+            role = "seller"
+        self.users.append(user)
+        self.save_users()
+        print("Registration successful.")
+        if role == "seller":
+            print("Your seller account is pending admin approval.")
 
 
