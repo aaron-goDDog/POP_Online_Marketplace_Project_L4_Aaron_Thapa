@@ -588,6 +588,147 @@ class Marketplace:
             print("Your product was not found.")
             return
 
+                while True:
+            print("\n========== VIEW / EDIT YOUR PRODUCT ==========")
+            self.display_products([product])
+            print("1. Edit product details")
+            print("0. Back")
+            choice = input("Choose: ").strip()
+
+            if choice == "1":
+                print("Press Enter to keep the current value.")
+                name = input("Name [" + product.name + "]: ").strip()
+                category = input("Category [" + product.category + "]: ").strip()
+                description = input("Description [" + product.description + "]: ").strip()
+                price_text = input("Price [" + str(product.price) + "]: ").strip()
+                if name:
+                    product.name = clean_field(name)
+                if category:
+                    product.category = clean_field(category)
+                    self.categories.add(product.category)
+                    self.save_categories()
+                if description:
+                    product.description = clean_field(description)
+                if price_text:
+                    try:
+                        new_price = float(price_text)
+                        if new_price <= 0:
+                            raise ValueError
+                        product.price = new_price
+                    except ValueError:
+                        print("Invalid price. Price was not changed.")
+                self.save_products()
+                print("Product details updated.")
+
+            elif choice == "0":
+                break
+            else:
+                print("Invalid choice.")
+
+    def delete_product(self, seller):
+        """Delete a seller product after checking ownership and confirmation."""
+        self.display_seller_products(seller)
+        product = self.find_product(input("Product ID to delete: ").strip())
+        if product is None or product.seller.username != seller.username:
+            print("Your product was not found.")
+            return
+        confirm = input("Delete " + product.name + "? (y/n): ").lower()
+        if confirm == "y":
+            self.products.remove(product)
+            self.save_products()
+            print("Product deleted.")
+
+    def restock_product(self, seller):
+        """Increase stock for a product owned by the logged-in seller."""
+        self.display_seller_products(seller)
+        product = self.find_product(input("Product ID to restock: ").strip())
+        if product is None or product.seller.username != seller.username:
+            print("Your product was not found.")
+            return
+        quantity = get_positive_integer("Additional stock: ")
+        if quantity is not None:
+            product.restock(quantity)
+            self.save_products()
+            print("Stock updated.")  
+
+    def display_products(self, product_list=None):
+        """Display product names centered in boxes alongside product details."""
+    # Prepare a centered five-row name panel and print product information beside it.
+        print("\n========== AVAILABLE PRODUCTS ==========")
+        products = self.products if product_list is None else product_list
+        if not products:
+            print("No products available.")
+            return
+        for number, product in enumerate(products, start=1):
+            # Wrap the product name to the box width, then center it
+            # horizontally and vertically within the five interior rows.
+            words = product.name.split()
+            name_lines = []
+            current_line = ""
+            for word in words:
+                while len(word) > 20:
+                    if current_line:
+                        name_lines.append(current_line)
+                        current_line = ""
+                    name_lines.append(word[:20])
+                    word = word[20:]
+                if not word:
+                    continue
+                candidate = current_line + (" " if current_line else "") + word
+                if len(candidate) <= 20:
+                    current_line = candidate
+                else:
+                    if current_line:
+                        name_lines.append(current_line)
+                    current_line = word
+            if current_line:
+                name_lines.append(current_line)
+            name_lines = name_lines[:5]
+            top_padding = (5 - len(name_lines)) // 2
+            name_lines = ([""] * top_padding + name_lines)
+            name_lines += [""] * (5 - len(name_lines))
+            right = [
+                product.name,
+                "-" * min(len(product.name), 30),
+                product.description,
+                "Category: " + product.category,
+                "Product ID: " + product.product_id,
+                "Price: Rs. " + format(product.price, ".2f"),
+                "Stock: " + str(product.get_stock()),
+                "Seller: " + product.seller.username
+            ]
+            # Wrap the description beside the product-name box.
+            description_words = product.description.split()
+            wrapped = []
+            current = ""
+            for word in description_words:
+                if len(current) + len(word) + (1 if current else 0) > 34:
+                    wrapped.append(current)
+                    current = word
+                else:
+                    current = current + (" " if current else "") + word
+            if current:
+                wrapped.append(current)
+            right[2:3] = wrapped if wrapped else [""]
+
+            print("\n" + "=" * 78)
+            total_rows = max(7, len(right))
+            for row in range(total_rows):
+                if row == 0:
+                    left = "+--------------------+"
+                elif row == 6:
+                    left = "+--------------------+"
+                elif 1 <= row <= 5:
+                    left = "|" + name_lines[row - 1].center(20)[:20] + "|"
+                else:
+                    left = " " * 22
+                detail = right[row] if row < len(right) else ""
+                prefix = f"{number}) " if row == 0 else "   "
+                print(prefix + left + "    " + detail)
+        print("\n" + "=" * 78)
+
+
+
 
     
 
