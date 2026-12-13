@@ -903,6 +903,44 @@ class Marketplace:
         cart.items.clear()
         self.save_carts()
 
+    def write_review(self, customer):
+        """Collect a product rating and comment and save the review."""
+        self.display_products()
+        product = self.find_product(input("Product ID to review: ").strip())
+        if product is None:
+            print("Product not found.")
+            return
+        rating = get_positive_integer("Rating (1-5): ")
+        if rating is None or rating > 5:
+            print("Rating must be between 1 and 5.")
+            return
+        comment = clean_field(input("Write your review: "))
+        with open("reviews.txt", "a") as file:
+            file.write(
+                f"{product.product_id}|{customer.username}|{rating}|{comment}\n"
+            )
+        print("Review saved successfully.")
+
+    def submit_complaint(self, customer):
+        """Collect a complaint and save it with a reference ID and Open status."""
+        subject = clean_field(input("Complaint subject: "))
+        message = clean_field(input("Describe your complaint: "))
+        if not subject or not message:
+            print("Both fields are required.")
+            return
+        complaint_id = "C" + str(self.count_complaints() + 1).zfill(3)
+        with open("complaints.txt", "a") as file:
+            file.write(
+                f"{complaint_id}|{customer.username}|{subject}|{message}|Open\n"
+            )
+        print("Complaint submitted. Reference:", complaint_id)
+
+    def count_complaints(self):
+        """Count saved complaint records."""
+        with open("complaints.txt", "r") as file:
+            return sum(1 for line in file if line.strip())
+
+
 
 
 
