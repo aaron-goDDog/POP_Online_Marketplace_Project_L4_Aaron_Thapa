@@ -778,6 +778,30 @@ class Marketplace:
             self.carts[customer.username] = Cart(customer)
         return self.carts[customer.username]
 
+     def save_order(self, order):
+        """Append each item in an order as a separate order record."""
+        with open("orders.txt", "a") as file:
+            for item in order.items:
+                file.write(
+                    f"{order.order_id}|{clean_field(order.customer.username)}|"
+                    f"{item.product_id}|{clean_field(item.product_name)}|"
+                    f"{clean_field(item.category)}|{clean_field(item.seller_name)}|"
+                    f"{item.quantity}|{item.price}|{item.subtotal()}|{order.status}\n"
+                )
+
+    def read_order_records(self):
+        """Read order records and support both current and older record formats."""
+        records = []
+        with open("orders.txt", "r") as file:
+            for line in file:
+                data = line.strip().split("|")
+                if len(data) == 10:
+                    records.append(data)
+                elif len(data) == 9: 
+                    data.append("Placed")
+                    records.append(data)
+        return records
+
 
 
 
