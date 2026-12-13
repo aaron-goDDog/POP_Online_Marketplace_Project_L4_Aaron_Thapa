@@ -864,6 +864,45 @@ class Marketplace:
         """Count saved order-item records for generating the next order ID."""
         return len(self.read_order_records())
 
+    
+    def purchase(self, customer, cart):
+        """Validate a cart, take a demo payment, reduce stock, and save the order."""
+        if not cart.items:
+            print("Your cart is empty.")
+            return
+        for item in cart.items:
+            if item.quantity > item.product.get_stock():
+                print("Insufficient stock for:", item.product.name)
+                return
+        cart.display()
+        print("\n========== PAYMENT ==========")
+        print("1. Card payment")
+        print("2. Cash payment")
+        choice = input("Choose payment method: ").strip()
+        if choice == "1":
+            payment = CardPayment()
+            method = "Card"
+        elif choice == "2":
+            payment = CashPayment()
+            method = "Cash"
+        else:
+            print("Invalid payment option.")
+            return
+        total = cart.calculate_total()
+        if not process_payment(payment, total):
+            print("Payment failed.")
+            return
+        order = Order("ORD" + str(self.count_order_lines() + 1), customer, cart)
+        for item in cart.items:
+            item.product.reduce_stock(item.quantity)
+        self.save_products()
+        self.save_order(order)
+        self.save_payment(order, method)
+        print("\nPurchase completed successfully!")
+        order.display()
+        cart.items.clear()
+        self.save_carts()
+
 
 
 
