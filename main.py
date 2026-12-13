@@ -521,4 +521,61 @@ class Marketplace:
                     f"{clean_field(product.description)}\n"
                 )
 
+        def create_default_products(self):
+    # Add sample products only when no products have been loaded.
+        if self.products:
+            return
+        seller = next((u for u in self.users if isinstance(u, Seller)), None)
+        if seller is None:
+            return
+        self.products.extend([
+            Product("P001", "Keyboard", "Electronics", 2500, 10, seller,
+                    "Mechanical keyboard with responsive keys."),
+            Product("P002", "Mouse", "Electronics", 1200, 15, seller,
+                    "Comfortable computer mouse for everyday use."),
+            Product("P003", "Notebook", "Stationery", 200, 30, seller,
+                    "Ruled notebook for notes and study.")
+        ])
+        self.save_products()
+
+    def generate_product_id(self):
+    # Use the next numeric suffix and pad it to three digits (for example, P004).
+        highest = 0
+        for product in self.products:
+            try:
+                highest = max(highest, int(product.product_id[1:]))
+            except ValueError:
+                pass
+        return "P" + str(highest + 1).zfill(3)
+
+    def add_product(self, seller):
+    # Collect and validate details before creating and saving the new Product object.
+        print("\n========== ADD PRODUCT ==========")
+        name = clean_field(input("Product name: "))
+        if not name:
+            print("Product name cannot be empty.")
+            return
+        print("Categories:", ", ".join(sorted(self.categories)))
+        category = clean_field(input("Category (or type a new one): "))
+        if not category:
+            print("Category cannot be empty.")
+            return
+        description = clean_field(input("Product description: "))
+        price = get_positive_float("Price (Rs.): ")
+        stock = get_positive_integer("Opening stock: ", allow_zero=True)
+        if price is None or stock is None:
+            return
+        if category not in self.categories:
+            self.categories.add(category)
+            self.save_categories()
+        product = Product(
+            self.generate_product_id(), name, category, price, stock,
+            seller, description
+        )
+        self.products.append(product)
+        self.save_products()
+        print("Product added successfully. Product ID:", product.product_id)
+
+    
+
 
