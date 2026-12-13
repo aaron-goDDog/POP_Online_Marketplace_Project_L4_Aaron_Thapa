@@ -653,15 +653,12 @@ class Marketplace:
 
     def display_products(self, product_list=None):
         """Display product names centered in boxes alongside product details."""
-    # Prepare a centered five-row name panel and print product information beside it.
         print("\n========== AVAILABLE PRODUCTS ==========")
         products = self.products if product_list is None else product_list
         if not products:
             print("No products available.")
             return
         for number, product in enumerate(products, start=1):
-            # Wrap the product name to the box width, then center it
-            # horizontally and vertically within the five interior rows.
             words = product.name.split()
             name_lines = []
             current_line = ""
@@ -697,7 +694,6 @@ class Marketplace:
                 "Stock: " + str(product.get_stock()),
                 "Seller: " + product.seller.username
             ]
-            # Wrap the description beside the product-name box.
             description_words = product.description.split()
             wrapped = []
             current = ""
@@ -726,6 +722,62 @@ class Marketplace:
                 prefix = f"{number}) " if row == 0 else "   "
                 print(prefix + left + "    " + detail)
         print("\n" + "=" * 78)
+
+    def display_seller_products(self, seller):
+        """Display only the products associated with the selected seller."""
+        print("\n========== YOUR PRODUCTS ==========")
+        found = [p for p in self.products if p.seller.username == seller.username]
+        if not found:
+            print("You have not added any products.")
+            return
+        for product in found:
+            product.display()
+
+    def search_products(self):
+        """Search product names and categories using a case-insensitive keyword."""
+        keyword = input("Search by product name or category: ").strip().lower()
+        results = [
+            p for p in self.products
+            if keyword in p.name.lower() or keyword in p.category.lower()
+        ]
+        self.display_products(results)
+
+    def load_carts(self):
+        """Restore saved cart items when the customer and product records still exist."""
+        with open("carts.txt", "r") as file:
+            for line in file:
+                data = line.strip().split("|")
+                if len(data) != 3:
+                    continue
+                username, product_id, quantity_text = data
+                customer = next((u for u in self.users
+                                 if isinstance(u, Customer) and u.username == username), None)
+                product = self.find_product(product_id)
+                try:
+                    quantity = int(quantity_text)
+                    if customer and product and quantity > 0:
+                        cart = self.carts.setdefault(username, Cart(customer))
+                        if quantity <= product.get_stock():
+                            cart.items.append(CartItem(product, quantity))
+                except ValueError:
+                    pass
+
+    def save_carts(self):
+        """Write all current customer cart items to the carts TXT file."""
+        with open("carts.txt", "w") as file:
+            for username, cart in self.carts.items():
+                for item in cart.items:
+                    file.write(
+                        f"{clean_field(username)}|{item.product.product_id}|"
+                        f"{item.quantity}\n"
+                    )
+
+    def get_cart(self, customer):
+        """Return the customer cart, creating one if this customer has none yet."""
+        if customer.username not in self.carts:
+            self.carts[customer.username] = Cart(customer)
+        return self.carts[customer.username]
+
 
 
 
