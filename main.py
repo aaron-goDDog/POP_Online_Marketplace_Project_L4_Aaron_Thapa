@@ -474,4 +474,51 @@ class Marketplace:
             else:
                 print("Invalid choice.")
 
+     def load_products(self):
+    # Resolves seller usernames to Seller objects before rebuilding product objects.
+        seller_dictionary = {}
+        for user in self.users:
+            if isinstance(user, Seller):
+                seller_dictionary[user.username] = user
+
+        with open("products.txt", "r") as file:
+            for line in file:
+                data = line.rstrip("\n").split("|")
+                try:
+                    # Support old six-field records and previous eight-field
+                    # records that stored illustrations. Illustration data is ignored.
+                    if len(data) == 6:
+                        product_id, name, category, price, stock, seller_name = data
+                        description = "No description provided."
+                    elif len(data) == 7:
+                        product_id, name, category, price, stock, seller_name, description = data
+                    elif len(data) == 8:
+                        product_id, name, category, price, stock, seller_name, description, _old_art = data
+                    else:
+                        continue
+                    seller = seller_dictionary.get(seller_name)
+                    if seller is None:
+                        continue
+                    product = Product(
+                        product_id, name, category, float(price), int(stock),
+                        seller, description
+                    )
+                    self.products.append(product)
+                    self.categories.add(category)
+                except (ValueError, IndexError):
+                    print("Invalid product record skipped.")
+
+    def save_products(self):
+    # Saving the current product fields.
+        with open("products.txt", "w") as file:
+            for product in self.products:
+                file.write(
+                    f"{clean_field(product.product_id)}|"
+                    f"{clean_field(product.name)}|"
+                    f"{clean_field(product.category)}|"
+                    f"{product.price}|{product.get_stock()}|"
+                    f"{clean_field(product.seller.username)}|"
+                    f"{clean_field(product.description)}\n"
+                )
+
 
