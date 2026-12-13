@@ -208,7 +208,6 @@ class OrderItem:
 class OrderItem:
     def __init__(self, product, quantity):
         """Create the object and initialize its required data."""
-    # Store the account details shared by all user roles.
         self.product_id = product.product_id
         self.product_name = product.name
         self.category = product.category
@@ -218,7 +217,6 @@ class OrderItem:
 
     def subtotal(self):
         """Calculate and return the value of this item."""
-    # Calculate the line total by multiplying the saved unit price by quantity.
         return self.price * self.quantity
 
 
@@ -485,7 +483,6 @@ class Marketplace:
             for line in file:
                 data = line.rstrip("\n").split("|")
                 try:
-                    # Support old six-field records and previous eight-field
                     # records that stored illustrations. Illustration data is ignored.
                     if len(data) == 6:
                         product_id, name, category, price, stock, seller_name = data
@@ -575,6 +572,22 @@ class Marketplace:
         self.products.append(product)
         self.save_products()
         print("Product added successfully. Product ID:", product.product_id)
+
+    def find_product(self, product_id):
+        """Find and return a product by ID, or return None if it does not exist."""
+        for product in self.products:
+            if product.product_id == product_id:
+                return product
+        return None
+
+    def edit_product(self, seller):
+        """Allow a seller to view and update only products belonging to that seller."""
+        self.display_seller_products(seller)
+        product = self.find_product(input("Product ID to view/edit: ").strip())
+        if product is None or product.seller.username != seller.username:
+            print("Your product was not found.")
+            return
+
 
     
 
