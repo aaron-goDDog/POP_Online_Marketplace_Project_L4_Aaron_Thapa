@@ -1089,7 +1089,121 @@ class Marketplace:
             else:
                 print("Invalid choice.")
 
+    def manage_orders(self):
+        """Display orders and let an administrator update their status."""
+        records = self.read_order_records()
+        if not records:
+            print("No orders recorded.")
+            return
+        grouped = {}
+        for row in records:
+            grouped.setdefault(row[0], []).append(row)
+        for order_id, rows in grouped.items():
+            print("\n", order_id, "| Customer:", rows[0][1],
+                  "| Status:", rows[0][9])
+            for row in rows:
+                print(row[3], "x", row[6], "| Rs.", row[8])
+        order_id = input("\nOrder ID to update (Enter to return): ").strip()
+        if not order_id:
+            return
+        if order_id not in grouped:
+            print("Order not found.")
+            return
+        print("1. Mark as Processing")
+        print("2. Mark as Completed")
+        print("3. Cancel order")
+        choice = input("Choose: ").strip()
+        status = {"1": "Processing", "2": "Completed", "3": "Cancelled"}.get(choice)
+        if status is None:
+            print("Invalid choice.")
+            return
+        old_status = grouped[order_id][0][9]
+        if status == "Cancelled" and old_status != "Cancelled":
+            for row in grouped[order_id]:
+                product = self.find_product(row[2])
+                if product:
+                    product.restock(int(row[6]))
+            self.save_products()
+        elif old_status == "Cancelled" and status != "Cancelled":
+            print("A cancelled order cannot be reactivated here.")
+            return
+        self.rewrite_order_status(order_id, status)
+        print("Order status updated.")
 
+    def manage_complaints(self):
+        """Display complaints and mark a selected complaint as resolved."""
+        with open("complaints.txt", "r") as file:
+            rows = [line.strip().split("|") for line in file if line.strip()]
+        if not rows:
+            print("No complaints.")
+            return
+        for row in rows:
+            if len(row) == 5:
+                print("\n", row[0], "|", row[1], "|", row[2],
+                      "|", row[3], "| Status:", row[4])
+        complaint_id = input("\nComplaint ID to resolve (Enter to return): ").strip()
+        if not complaint_id:
+            return
+        found = False
+        with open("complaints.txt", "w") as file:
+            for row in rows:
+                if len(row) == 5 and row[0] == complaint_id:
+                    row[4] = "Resolved"
+                    found = True
+                file.write("|".join(row) + "\n")
+        print("Complaint marked as resolved." if found else "Complaint not found.")
+
+    def sales_report(self, seller_filter=None):
+            """Calculate sales totals and display product, seller, and category summaries."""
+            product_sales = {}
+            seller_sales = {}
+            category_sales = {}
+            total_revenue = 0
+            total_items = 0
+            for row in self.read_order_records():
+                if row[9] == "Cancelled":
+                    continue
+                seller_name = row[5]
+                if seller_filter is not None and seller_name != seller_filter:
+                    continue
+                try:
+                    amount = float(row[8])
+                except ValueError:
+                    continue
+                product_sales[row[3]] = product_sales.get(row[3], 0) + amount
+                seller_sales[seller_name] = seller_sales.get(seller_name, 0) + amount
+                category_sales[row[4]] = category_sales.get(row[4], 0) + amount
+                total_revenue += amount
+                total_items += 1
+            print("\n========== SALES ANALYTICS ==========")
+            print("Total revenue: Rs.", format(total_revenue, ".2f"))
+            print("Order line items:", total_items)
+            print("\nSALES BY PRODUCT")
+            self.display_chart(product_sales)
+            print("\nSALES BY SELLER")
+            self.display_chart(seller_sales)
+            print("\nSALES BY CATEGORY")
+            self.display_chart(category_sales)
+
+        def display_chart(self, data):
+            """Print a simple text-based bar chart from a name-to-sales dictionary."""
+            if not data:
+                print("No sales available.")
+                return
+            for name, amount in data.items():
+                bars = "#" * min(int(amount / 100), 50)
+                print(f"{name:20} Rs.{amount:10.2f} {bars}")
+
+        def seller_orders(self, seller):
+            """Display order items that belong to the selected seller."""
+            found = False
+            for row in self.read_order_records():
+                if row[5] == seller.username:
+                    found = True
+                    print(row[0], "| Customer:", row[1], "| Product:", row[3],
+                        "| Quantity:", row[6], "| Status:", row[9])
+            if not found:
+                print("No orders for your products.")
 
 
 
