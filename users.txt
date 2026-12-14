@@ -1,0 +1,3 @@
+U001|AdminA|admin123|admin|approved
+U002|SellerA|seller123|seller|approved
+U003|CustomerA|customer123|customer|approved

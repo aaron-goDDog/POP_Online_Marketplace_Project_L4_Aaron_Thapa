@@ -1,0 +1,3 @@
+P001|Keyboard|Electronics|2500|10|SellerA|Mechanical keyboard with responsive keys.
+P002|Mouse|Electronics|1200|15|SellerA|Comfortable computer mouse for everyday use.
+P003|Notebook|Stationery|200|30|SellerA|Ruled notebook for notes and study.

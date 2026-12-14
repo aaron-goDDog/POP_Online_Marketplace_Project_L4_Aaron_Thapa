@@ -1,4 +1,5 @@
-USER_ROLES = ("customer", "seller", "admin") """created tuples to store valid values."""
+"""created tuples to store valid values."""
+USER_ROLES = ("customer", "seller", "admin")
 
 def clean_field(value):
     """Keep TXT fields safe by replacing characters that could split a record."""
@@ -6,12 +7,12 @@ def clean_field(value):
 
 
 def pause():
-"""Gives the user some time to read the result before the next menu is displayed."""
+    """Gives the user some time to read the result before the next menu is displayed."""
     input("\nPress Enter to continue...")
 
 
 def get_positive_integer(prompt, allow_zero=False):
-""" Convert the typed value to an integer and reject values outside the allowed range."""
+    """ Convert the typed value to an integer and reject values outside the allowed range."""
     try:
         number = int(input(prompt))
         if number < 0 or (number == 0 and not allow_zero):
@@ -24,7 +25,7 @@ def get_positive_integer(prompt, allow_zero=False):
 
 
 def get_positive_float(prompt):
-""" Convert the typed value to a decimal and reject zero, negative, or non-numeric input."""
+    """ Convert the typed value to a decimal and reject zero, negative, or non-numeric input."""
     try:
         number = float(input(prompt))
         if number <= 0:
@@ -38,7 +39,7 @@ def get_positive_float(prompt):
 
 class User:
     def __init__(self, user_id, username, password, status="approved"): 
-"""Created constructor for User class to store account details shared by all users"""
+        """Created constructor for User class to store account details shared by all users"""
 
         self.user_id = user_id
         self.username = username
@@ -46,12 +47,12 @@ class User:
         self.status = status
 
     def dashboard(self):
-    """ Each subclass overrides this method so the same call displays a role-specific menu."""
+        """ Each subclass overrides this method so the same call displays a role-specific menu."""
         print("General user dashboard")
 
 class Seller(User):
     def dashboard(self):
-    """ Also used Inheritance and runtime polymorphism by overriding the dashboard() method so each user role displays its own dashboard."""
+        """ Also used Inheritance and runtime polymorphism by overriding the dashboard() method so each user role displays its own dashboard."""
         print("\n========== SELLER DASHBOARD ==========")
         print("Welcome,", self.username)
         if self.status != "approved":
@@ -70,7 +71,7 @@ class Seller(User):
 
 class Customer(User):
     def dashboard(self):
-    """ Using Inheritance and run time polymorphism same as seller class."""
+        """ Using Inheritance and run time polymorphism same as seller class."""
         print("\n========== CUSTOMER DASHBOARD ==========")
         print("Welcome,", self.username)
         print("1. Browse products")
@@ -101,7 +102,7 @@ class Admin(User):
 class Product:
     def __init__(self, product_id, name, category, price, stock,
                  seller, description="No description provided."):
-    """ Storing the account details shared by all user roles."""
+        """ Storing the account details shared by all user roles."""
         self.product_id = product_id
         self.name = name
         self.category = category
@@ -111,11 +112,11 @@ class Product:
         self.__stock = stock                 #Used Encapsulation
 
     def get_stock(self):
-    """ Returning stock through a method instead of allowing other classes to edit the attribute."""
+        """ Returning stock through a method instead of allowing other classes to edit the attribute."""
         return self.__stock
 
     def reduce_stock(self, quantity):
-    """ Checks the requested quantity before changing the private stock value."""
+        """ Checks the requested quantity before changing the private stock value."""
         if quantity <= 0:
             raise ValueError("Quantity must be greater than zero.")
         if quantity > self.__stock:
@@ -123,19 +124,19 @@ class Product:
         self.__stock -= quantity
 
     def restock(self, quantity):
-    """ Increases the private stock only when a positive quantity is supplied."""
+        """ Increases the private stock only when a positive quantity is supplied."""
         if quantity <= 0:
             raise ValueError("Restock quantity must be greater than zero.")
         self.__stock += quantity
 
     def set_stock(self, quantity):
-    """ Keeps stock valid by preventing it from becoming negative."""
+        """ Keeps stock valid by preventing it from becoming negative."""
         if quantity < 0:
             raise ValueError("Stock cannot be negative.")
         self.__stock = quantity
 
     def display(self):
-    """ Show the saved product/order details in a consistent readable layout."""
+        """ Show the saved product/order details in a consistent readable layout."""
         print(
             f"{self.product_id} | {self.name} | {self.category} | "
             f"Rs.{self.price:.2f} | Stock: {self.__stock} | "
@@ -144,12 +145,12 @@ class Product:
 
 class Cart:
     def __init__(self, customer):
-    """ Store the account details shared by all user roles."""
+        """ Store the account details shared by all user roles."""
         self.customer = customer
         self.items = []
 
     def add_item(self, product, quantity):
-    """ Merge duplicate products into one cart line and make sure the requested quantity is available."""
+        """ Merge duplicate products into one cart line and make sure the requested quantity is available."""
         if quantity <= 0:
             raise ValueError("Quantity must be greater than zero.")
         if quantity > product.get_stock():
@@ -163,7 +164,7 @@ class Cart:
         self.items.append(CartItem(product, quantity))
 
     def remove_item(self, product_id):
-    """ Find the matching cart line by product ID and remove only that item."""
+        """ Find the matching cart line by product ID and remove only that item."""
         for item in self.items:
             if item.product.product_id == product_id:
                 self.items.remove(item)
@@ -171,7 +172,7 @@ class Cart:
         return False
 
     def calculate_total(self):
-    """ Add each cart line subtotal to get the complete cart value."""
+        """ Add each cart line subtotal to get the complete cart value."""
         total = 0
         for item in self.items:
             total += item.subtotal()
@@ -192,19 +193,6 @@ class Cart:
 
 class OrderItem:
     def __init__(self, product, quantity):
-        self.product_id = product.product_id
-        self.product_name = product.name
-        self.category = product.category
-        self.seller_name = product.seller.username
-        self.quantity = quantity
-        self.price = product.price
-
-    def subtotal(self):
-
-        return self.price * self.quantity
-
-class OrderItem:
-    def __init__(self, product, quantity):
         """Create the object and initialize its required data."""
         self.product_id = product.product_id
         self.product_name = product.name
@@ -220,7 +208,7 @@ class OrderItem:
 
 class Order:
     def __init__(self, order_id, customer, cart):
-    """ Storing the account details shared by all user roles."""
+        """ Storing the account details shared by all user roles."""
         self.order_id = order_id
         self.customer = customer
         self.status = "Placed"
@@ -229,14 +217,14 @@ class Order:
             self.items.append(OrderItem(cart_item.product, cart_item.quantity))
 
     def calculate_total(self):
-    """ Adds each cart line subtotal to get the complete cart value."""
+        """ Adds each cart line subtotal to get the complete cart value."""
         total = 0
         for item in self.items:
             total += item.subtotal()
         return total
 
     def display(self):
-    """ Show the saved product/order details in a proper readable layout."""
+        """ Show the saved product/order details in a proper readable layout."""
         print("\nOrder ID:", self.order_id, "| Customer:", self.customer.username)
         print("Status:", self.status)
         for item in self.items:
@@ -247,7 +235,7 @@ class Order:
 
 class CardPayment:
     def pay(self, amount):
-    """ Both payment classes expose the same method, allowing either to be used interchangeably."""
+        """ Both payment classes expose the same method, allowing either to be used interchangeably."""
         print(f"Card payment recorded: Rs.{amount:.2f}")
         return True
 
@@ -260,16 +248,16 @@ class CashPayment:
 
 def process_payment(payment_method, amount):
     """Using Duck typing: any object with a pay(amount) method can be used."""
-   """This function does not check the payment class; it simply calls its shared pay() method."""
+    """This function does not check the payment class; it simply calls its shared pay() method."""
     return payment_method.pay(amount)
 
 class Marketplace:
     def __init__(self):
-    """ Store the account details shared by all user roles."""
+        """ Store the account details shared by all user roles."""
         self.users = []
         self.products = []
         self.categories = set()
-        self.carts = {}       """ username -> Cart"""
+        self.carts = {}       #username -> Cart
         self.create_files()
         self.load_users()
         self.create_default_users()
@@ -280,7 +268,7 @@ class Marketplace:
         self.load_carts()
 
     def create_files(self):
-    """ Opening each file in append mode creates it if missing without erasing existing data."""
+        """ Opening each file in append mode creates it if missing without erasing existing data."""
         filenames = [
             "users.txt", "products.txt", "categories.txt", "carts.txt",
             "orders.txt", "payments.txt", "reviews.txt", "complaints.txt"
@@ -290,7 +278,7 @@ class Marketplace:
                 pass
 
     def load_users(self):
-    """ Rebuild the correct subclass object from each saved user record."""
+        """ Rebuild the correct subclass object from each saved user record."""
         with open("users.txt", "r") as file:
             for line in file:
                 data = line.rstrip("\n").split("|")
@@ -311,7 +299,7 @@ class Marketplace:
                 self.users.append(user)
 
     def save_users(self):
-    """ Convert each user object back into a pipe-separated TXT record."""
+        """ Convert each user object back into a pipe-separated TXT record."""
         with open("users.txt", "w") as file:
             for user in self.users:
                 if isinstance(user, Admin):
@@ -326,7 +314,7 @@ class Marketplace:
                 )
 
     def create_default_users(self):
-    """ Seed sample accounts only on a fresh installation; existing accounts are left untouched."""
+        """ Seed sample accounts only on a fresh installation; existing accounts are left untouched."""
         if self.users:
             return
         admin = Admin("U001", "AdminA", "admin123")
@@ -337,7 +325,7 @@ class Marketplace:
         print("\nDefault demonstration accounts created.")
 
     def generate_user_id(self):
-    """ Find the largest numeric ID suffix and use the next number to avoid duplicate IDs."""
+        """ Find the largest numeric ID suffix and use the next number to avoid duplicate IDs."""
         highest = 0
         for user in self.users:
             try:
@@ -347,7 +335,7 @@ class Marketplace:
         return "U" + str(highest + 1)
 
     def register(self):
-    """ Validate the new account details, assign a role, then persist the new user."""
+        """ Validate the new account details, assign a role, then persist the new user."""
         print("\n========== REGISTRATION ==========")
         print("1. Customer account")
         print("2. Seller account (requires admin approval)")
@@ -377,7 +365,7 @@ class Marketplace:
             print("Your seller account is pending admin approval.")
 
     def create_admin(self):
-    """ Only an existing administrator can reach this menu to add another admin account."""
+        """ Only an existing administrator can reach this menu to add another admin account."""
         print("\n========== CREATE NEW ADMIN ==========")
         username = clean_field(input("Admin username: "))
         password = clean_field(input("Admin password: "))
@@ -393,7 +381,7 @@ class Marketplace:
         print("New admin created successfully. Admin ID:", admin.user_id)
 
     def login(self):
-    """Match credentials first, then enforce account suspension and seller approval rules."""
+        """Match credentials first, then enforce account suspension and seller approval rules."""
         print("\n========== LOGIN ==========")
         username = input("Username: ").strip()
         password = input("Password: ").strip()
@@ -413,7 +401,7 @@ class Marketplace:
         return None
     
     def load_categories(self):
-   """  Read one category per line and store unique names in a set."""
+        """  Read one category per line and store unique names in a set."""
         with open("categories.txt", "r") as file:
             for line in file:
                 category = line.strip()
@@ -421,19 +409,19 @@ class Marketplace:
                     self.categories.add(category)
 
     def save_categories(self):
-    """ Write categories in sorted order so the TXT file remains easy to inspect."""
+        """ Write categories in sorted order so the TXT file remains easy to inspect."""
         with open("categories.txt", "w") as file:
             for category in sorted(self.categories):
                 file.write(clean_field(category) + "\n")
 
     def create_default_categories(self):
-    """ Add starter categories only when the saved category list is empty."""
+        """ Add starter categories only when the saved category list is empty."""
         if not self.categories:
             self.categories.update({"Electronics", "Stationery", "Home", "Fashion"})
             self.save_categories()
 
     def manage_categories(self):
-   """Keep category changes synchronized with the TXT file and prevent deleting categories in use."""
+        """Keep category changes synchronized with the TXT file and prevent deleting categories in use."""
         while True:
             print("\n========== CATEGORY MANAGEMENT ==========")
             print("1. View categories")
@@ -470,8 +458,8 @@ class Marketplace:
             else:
                 print("Invalid choice.")
 
-     def load_products(self):
-    """ Resolves seller usernames to Seller objects before rebuilding product objects."""
+    def load_products(self):
+        """ Resolves seller usernames to Seller objects before rebuilding product objects."""
         seller_dictionary = {}
         for user in self.users:
             if isinstance(user, Seller):
@@ -504,7 +492,7 @@ class Marketplace:
                     print("Invalid product record skipped.")
 
     def save_products(self):
-    """ Saving the current product fields."""
+        """ Saving the current product fields."""
         with open("products.txt", "w") as file:
             for product in self.products:
                 file.write(
@@ -516,8 +504,8 @@ class Marketplace:
                     f"{clean_field(product.description)}\n"
                 )
 
-        def create_default_products(self):
-    """Add sample products only when no products have been loaded."""
+    def create_default_products(self):
+        """Add sample products only when no products have been loaded."""
         if self.products:
             return
         seller = next((u for u in self.users if isinstance(u, Seller)), None)
@@ -534,7 +522,7 @@ class Marketplace:
         self.save_products()
 
     def generate_product_id(self):
-    """ Use the next numeric suffix and pad it to three digits (for example, P004)."""
+        """ Use the next numeric suffix and pad it to three digits (for example, P004)."""
         highest = 0
         for product in self.products:
             try:
@@ -544,7 +532,7 @@ class Marketplace:
         return "P" + str(highest + 1).zfill(3)
 
     def add_product(self, seller):
-    """ Collect and validate details before creating and saving the new Product object."""
+        """ Collect and validate details before creating and saving the new Product object."""
         print("\n========== ADD PRODUCT ==========")
         name = clean_field(input("Product name: "))
         if not name:
@@ -586,7 +574,7 @@ class Marketplace:
             print("Your product was not found.")
             return
 
-                while True:
+        while True:
             print("\n========== VIEW / EDIT YOUR PRODUCT ==========")
             self.display_products([product])
             print("1. Edit product details")
@@ -776,7 +764,7 @@ class Marketplace:
             self.carts[customer.username] = Cart(customer)
         return self.carts[customer.username]
 
-     def save_order(self, order):
+    def save_order(self, order):
         """Append each item in an order as a separate order record."""
         with open("orders.txt", "a") as file:
             for item in order.items:
@@ -800,7 +788,7 @@ class Marketplace:
                     records.append(data)
         return records
 
-        def view_customer_orders(self, customer):
+    def view_customer_orders(self, customer):
         """Display order history belonging to the selected customer only."""
         print("\n========== YOUR ORDER HISTORY ==========")
         found = False
@@ -954,7 +942,7 @@ class Marketplace:
                 role = "Seller"
             else:
                 role = "Customer"
-            p rint(user.user_id, "|", user.username, "|", role,
+            print(user.user_id, "|", user.username, "|", role,
                   "| Status:", user.status)
 
     def manage_users(self):
@@ -1187,25 +1175,25 @@ class Marketplace:
             print("\nSALES BY CATEGORY")
             self.display_chart(category_sales)
 
-        def display_chart(self, data):
-            """Print a simple text-based bar chart from a name-to-sales dictionary."""
-            if not data:
-                print("No sales available.")
-                return
-            for name, amount in data.items():
-                bars = "#" * min(int(amount / 100), 50)
-                print(f"{name:20} Rs.{amount:10.2f} {bars}")
+    def display_chart(self, data):
+        """Print a simple text-based bar chart from a name-to-sales dictionary."""
+        if not data:
+            print("No sales available.")
+            return
+        for name, amount in data.items():
+            bars = "#" * min(int(amount / 100), 50)
+            print(f"{name:20} Rs.{amount:10.2f} {bars}")
 
-        def seller_orders(self, seller):
-            """Display order items that belong to the selected seller."""
-            found = False
-            for row in self.read_order_records():
-                if row[5] == seller.username:
-                    found = True
-                    print(row[0], "| Customer:", row[1], "| Product:", row[3],
-                        "| Quantity:", row[6], "| Status:", row[9])
-            if not found:
-                print("No orders for your products.")
+    def seller_orders(self, seller):
+        """Display order items that belong to the selected seller."""
+        found = False
+        for row in self.read_order_records():
+            if row[5] == seller.username:
+                found = True
+                print(row[0], "| Customer:", row[1], "| Product:", row[3],
+                    "| Quantity:", row[6], "| Status:", row[9])
+        if not found:
+            print("No orders for your products.")
 
 # ============================================================
 # 2. CUSTOMER MENU
@@ -1344,7 +1332,6 @@ def main():
             user = marketplace.login()
             if user is None:
                 continue
-            user.dashboard()
             if isinstance(user, Customer):
                 customer_menu(marketplace, user)
             elif isinstance(user, Seller):
