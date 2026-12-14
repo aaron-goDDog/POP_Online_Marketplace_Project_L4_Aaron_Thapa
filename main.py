@@ -941,7 +941,7 @@ class Marketplace:
             return sum(1 for line in file if line.strip())
 
 # ============================================================
-# 1. ADMIN MENU
+# 1. ADMIN FUNCTIONS
 # ============================================================
 
     def display_users(self):
@@ -1264,12 +1264,34 @@ def customer_menu(marketplace, customer):
         else:
             print("Invalid choice.")
 
+# ============================================================
+# 3. SELLER MENU
+# ============================================================
 
-
-
-
-
-
-    
-
+def seller_menu(marketplace, seller):
+    """Run the approved seller menu until the seller chooses to log out."""
+# Display seller tools and route each menu choice to the matching marketplace method.
+    while True:
+        seller.dashboard()
+        if seller.status != "approved":
+            break
+        choice = input("Choose an option: ").strip()
+        if choice == "1":
+            marketplace.display_seller_products(seller)
+        elif choice == "2":
+            marketplace.add_product(seller)
+        elif choice == "3":
+            marketplace.edit_product(seller)
+        elif choice == "4":
+            marketplace.delete_product(seller)
+        elif choice == "5":
+            marketplace.restock_product(seller)
+        elif choice == "6":
+            marketplace.seller_orders(seller)
+        elif choice == "7":
+            marketplace.sales_report(seller.username)
+        elif choice == "0":
+            break
+        else:
+            print("Invalid choice.")
 
