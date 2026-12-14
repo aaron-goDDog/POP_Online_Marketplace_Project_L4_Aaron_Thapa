@@ -1324,4 +1324,46 @@ def admin_menu(marketplace, admin):
         else:
             print("Invalid choice.")
 
+# ============================================================
+# 5. MAIN PROGRAM - RUNTIME POLYMORPHISM
+# ============================================================
 
+def main():
+    """Start the marketplace, handle login and registration, and route users by role."""
+    marketplace = Marketplace()
+    while True:
+        print("\n")
+        print("*/==================================\\=")
+        print("|     |PURANO DUKAN MARKETPLACE|    |")
+        print("*\\==================================/")
+        print("\n1. Log In")
+        print("2. Sign Up")
+        print("0. Exit")
+        choice = input("Choose an option: ").strip()
+        if choice == "1":
+            user = marketplace.login()
+            if user is None:
+                continue
+            user.dashboard()
+            if isinstance(user, Customer):
+                customer_menu(marketplace, user)
+            elif isinstance(user, Seller):
+                seller_menu(marketplace, user)
+            elif isinstance(user, Admin):
+                admin_menu(marketplace, user)
+        elif choice == "2":
+            marketplace.register()
+        elif choice == "0":
+            marketplace.save_carts()
+            print("Thank you for using Purano Dukan Marketplace!")
+            break
+        else:
+            print("Invalid choice.")
+
+
+# ============================================================
+# PROGRAM ENTRY POINT
+# ============================================================
+
+if __name__ == "__main__":
+    main()
