@@ -1270,7 +1270,6 @@ def customer_menu(marketplace, customer):
 
 def seller_menu(marketplace, seller):
     """Run the approved seller menu until the seller chooses to log out."""
-# Display seller tools and route each menu choice to the matching marketplace method.
     while True:
         seller.dashboard()
         if seller.status != "approved":
@@ -1294,4 +1293,35 @@ def seller_menu(marketplace, seller):
             break
         else:
             print("Invalid choice.")
+
+# ============================================================
+# 4. ADMIN MENU
+# ============================================================
+
+def admin_menu(marketplace, admin):
+    """Run the administrator menu until the administrator chooses to log out."""
+    while True:
+        admin.dashboard()
+        choice = input("Choose an option: ").strip()
+        if choice == "1":
+            marketplace.manage_users()
+        elif choice == "2":
+            marketplace.manage_sellers()
+        elif choice == "3":
+            marketplace.admin_manage_products()
+        elif choice == "4":
+            marketplace.manage_categories()
+        elif choice == "5":
+            marketplace.manage_orders()
+        elif choice == "6":
+            marketplace.manage_complaints()
+        elif choice == "7":
+            marketplace.sales_report()
+        elif choice == "8":
+            marketplace.create_admin()
+        elif choice == "0":
+            break
+        else:
+            print("Invalid choice.")
+
 
