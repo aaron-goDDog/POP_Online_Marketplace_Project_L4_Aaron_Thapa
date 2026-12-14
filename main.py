@@ -940,7 +940,9 @@ class Marketplace:
         with open("complaints.txt", "r") as file:
             return sum(1 for line in file if line.strip())
 
-        # ---------------- ADMIN FUNCTIONS ----------------
+# ============================================================
+# 1. ADMIN MENU
+# ============================================================
 
     def display_users(self):
         """Display all registered accounts with their roles and statuses."""
@@ -1204,6 +1206,63 @@ class Marketplace:
                         "| Quantity:", row[6], "| Status:", row[9])
             if not found:
                 print("No orders for your products.")
+
+# ============================================================
+# 2. CUSTOMER MENU
+# ============================================================
+
+def customer_menu(marketplace, customer):
+    """Run the customer menu until the customer chooses to log out."""
+    cart = marketplace.get_cart(customer)
+    while True:
+        customer.dashboard()
+        choice = input("Choose an option: ").strip()
+        if choice == "1":
+            marketplace.display_products()
+            product_id = input("\nProduct ID to add to cart: ").strip()
+            product = marketplace.find_product(product_id)
+            if product is None:
+                print("Product not found.")
+                continue
+            quantity = get_positive_integer("Quantity: ")
+            if quantity is not None:
+                try:
+                    cart.add_item(product, quantity)
+                    marketplace.save_carts()
+                    print("Added to cart.")
+                except ValueError as error:
+                    print("Error:", error)
+        elif choice == "2":
+            marketplace.search_products()
+        elif choice == "3":
+            cart.display()
+            if cart.items:
+                print("1. Remove item")
+                print("2. Checkout")
+                print("0. Back")
+                action = input("Choose: ").strip()
+                if action == "1":
+                    product_id = input("Product ID to remove: ").strip()
+                    if cart.remove_item(product_id):
+                        marketplace.save_carts()
+                        print("Item removed.")
+                    else:
+                        print("Item not found in cart.")
+                elif action == "2":
+                    marketplace.purchase(customer, cart)
+        elif choice == "4":
+            marketplace.view_customer_orders(customer)
+        elif choice == "5":
+            marketplace.cancel_order(customer)
+        elif choice == "6":
+            marketplace.write_review(customer)
+        elif choice == "7":
+            marketplace.submit_complaint(customer)
+        elif choice == "0":
+            marketplace.save_carts()
+            break
+        else:
+            print("Invalid choice.")
 
 
 
