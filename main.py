@@ -1015,7 +1015,81 @@ class Marketplace:
         self.save_users()
         print("Seller status updated:", seller.status)
 
-        
+    def admin_manage_products(self):
+        """Allow an administrator to view, edit, and delete any product."""
+        while True:
+            print("\n========== ADMIN PRODUCT MANAGEMENT ==========")
+            print("1. View all products")
+            print("2. View/Edit product")
+            print("3. Delete product")
+            print("0. Back")
+            choice = input("Choose: ").strip()
+
+            if choice == "1":
+                self.display_products()
+
+            elif choice == "2":
+                self.display_products()
+                product = self.find_product(input("\nProduct ID to view/edit: ").strip())
+                if product is None:
+                    print("Product not found.")
+                    continue
+
+                while True:
+                    print("\n========== VIEW / EDIT PRODUCT ==========")
+                    self.display_products([product])
+                    print("1. Edit product details")
+                    print("0. Back")
+                    action = input("Choose: ").strip()
+
+                    if action == "1":
+                        print("Press Enter to keep the current value.")
+                        name = input("New name [" + product.name + "]: ").strip()
+                        category = input("New category [" + product.category + "]: ").strip()
+                        description = input("New description [" + product.description + "]: ").strip()
+                        price = input("New price [" + str(product.price) + "]: ").strip()
+                        if name:
+                            product.name = clean_field(name)
+                        if category:
+                            product.category = clean_field(category)
+                            self.categories.add(product.category)
+                            self.save_categories()
+                        if description:
+                            product.description = clean_field(description)
+                        if price:
+                            try:
+                                value = float(price)
+                                if value > 0:
+                                    product.price = value
+                                else:
+                                    print("Price must be positive; unchanged.")
+                            except ValueError:
+                                print("Invalid price; unchanged.")
+                        self.save_products()
+                        print("Product details updated.")
+
+                    elif action == "0":
+                        break
+                    else:
+                        print("Invalid choice.")
+
+            elif choice == "3":
+                self.display_products()
+                product = self.find_product(input("Product ID to delete: ").strip())
+                if product is None:
+                    print("Product not found.")
+                    continue
+                if input("Confirm deletion? (y/n): ").lower() == "y":
+                    self.products.remove(product)
+                    self.save_products()
+                    print("Product deleted.")
+
+            elif choice == "0":
+                break
+            else:
+                print("Invalid choice.")
+
+
 
 
 
