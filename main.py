@@ -940,6 +940,83 @@ class Marketplace:
         with open("complaints.txt", "r") as file:
             return sum(1 for line in file if line.strip())
 
+        # ---------------- ADMIN FUNCTIONS ----------------
+
+    def display_users(self):
+        """Display all registered accounts with their roles and statuses."""
+        print("\n========== REGISTERED USERS ==========")
+        for user in self.users:
+            if isinstance(user, Admin):
+                role = "Admin"
+            elif isinstance(user, Seller):
+                role = "Seller"
+            else:
+                role = "Customer"
+            p rint(user.user_id, "|", user.username, "|", role,
+                  "| Status:", user.status)
+
+    def manage_users(self):
+        """Allow an administrator to suspend or reactivate non-admin accounts."""
+        while True:
+            print("\n========== USER MANAGEMENT ==========")
+            self.display_users()
+            print("\n1. Suspend a user")
+            print("2. Reactivate a user")
+            print("0. Back")
+            choice = input("Choose: ").strip()
+            if choice == "0":
+                break
+            if choice not in ("1", "2"):
+                print("Invalid choice.")
+                continue
+            user_id = input("User ID: ").strip()
+            selected = next((u for u in self.users if u.user_id == user_id), None)
+            if selected is None:
+                print("User not found.")
+                continue
+            if isinstance(selected, Admin):
+                print("Admin accounts cannot be suspended from this menu.")
+                continue
+            if choice == "1":
+                selected.status = "suspended"
+                print("User suspended.")
+            else:
+                selected.status = "approved"
+                print("User reactivated.")
+            self.save_users()
+
+    def manage_sellers(self):
+        """Allow an administrator to approve or reject seller registrations."""
+
+        print("\n========== SELLER APPROVAL ==========")
+        sellers = [u for u in self.users if isinstance(u, Seller)]
+        if not sellers:
+            print("No seller accounts.")
+            return
+        for seller in sellers:
+            print(seller.user_id, "|", seller.username, "|", seller.status)
+        user_id = input("Seller ID to update (Enter to return): ").strip()
+        if not user_id:
+            return
+        seller = next((u for u in sellers if u.user_id == user_id), None)
+        if seller is None:
+            print("Seller not found.")
+            return
+        print("1. Approve")
+        print("2. Reject")
+        choice = input("Choose: ").strip()
+        if choice == "1":
+            seller.status = "approved"
+        elif choice == "2":
+            seller.status = "rejected"
+        else:
+            print("Invalid choice.")
+            return
+        self.save_users()
+        print("Seller status updated:", seller.status)
+
+        
+
 
 
 
