@@ -1,7 +1,7 @@
 USER_ROLES = ("customer", "seller", "admin") """created tuples to store valid values."""
 
 def clean_field(value):
-"""Keeping the TXT file delimiter safe by replacing characters that would split a record"""
+    """Keep TXT fields safe by replacing characters that could split a record."""
     return str(value).replace("|", "/").replace("\n", " ").strip()
 
 
@@ -107,8 +107,8 @@ class Product:
         self.category = category
         self.price = price
         self.description = description
-        self.seller = seller                 """ Used Association"""
-        self.__stock = stock                 """ Used Encapsulation"""
+        self.seller = seller                 #Used Association
+        self.__stock = stock                 #Used Encapsulation
 
     def get_stock(self):
     """ Returning stock through a method instead of allowing other classes to edit the attribute."""
@@ -289,7 +289,7 @@ class Marketplace:
             with open(filename, "a") as file:
                 pass
 
-     def load_users(self):
+    def load_users(self):
     """ Rebuild the correct subclass object from each saved user record."""
         with open("users.txt", "r") as file:
             for line in file:
