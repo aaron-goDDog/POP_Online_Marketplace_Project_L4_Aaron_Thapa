@@ -820,7 +820,7 @@ class Marketplace:
             print("You have no previous orders.")
 
     def cancel_order(self, customer):
-        """Cancel a customer order once and restore its product stock."""
+        """Cancel a customer order (only while it is still 'Placed') and restore its stock."""
         grouped = {}
         for row in self.read_order_records():
             if row[1] == customer.username:
@@ -828,6 +828,7 @@ class Marketplace:
         if not grouped:
             print("You have no orders.")
             return
+        print("\n========== YOUR ORDERS ==========")
         for order_id, rows in grouped.items():
             print(order_id, "|", rows[0][9])
         order_id = input("Order ID to cancel: ").strip()
@@ -835,8 +836,16 @@ class Marketplace:
         if not rows:
             print("Order not found.")
             return
-        if rows[0][9] == "Cancelled":
+        status = rows[0][9]
+        if status == "Cancelled":
             print("This order is already cancelled.")
+            return
+        if status != "Placed":
+            print("This order is", status + " and can no longer be cancelled.")
+            print("Please contact an admin if you need help.")
+            return
+        if input("Cancel order " + order_id + "? (y/n): ").strip().lower() != "y":
+            print("Cancellation aborted.")
             return
         for row in rows:
             product = self.find_product(row[2])
