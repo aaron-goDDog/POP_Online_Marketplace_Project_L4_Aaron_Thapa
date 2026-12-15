@@ -1181,15 +1181,16 @@ class Marketplace:
             total_revenue += amount
             total_items += 1
 
-            print("\n========== SALES ANALYTICS ==========")
-            print("Total revenue: Rs.", format(total_revenue, ".2f"))
-            print("Order line items:", total_items)
-            print("\nSALES BY PRODUCT")
-            self.display_chart(product_sales)
-            print("\nSALES BY SELLER")
-            self.display_chart(seller_sales)
-            print("\nSALES BY CATEGORY")
-            self.display_chart(category_sales)
+        # Printed once, after all records are totalled
+        print("\n========== SALES ANALYTICS ==========")
+        print("Total revenue: Rs.", format(total_revenue, ".2f"))
+        print("Order line items:", total_items)
+        print("\nSALES BY PRODUCT")
+        self.display_chart(product_sales)
+        print("\nSALES BY SELLER")
+        self.display_chart(seller_sales)
+        print("\nSALES BY CATEGORY")
+        self.display_chart(category_sales)
 
     def display_chart(self, data):
         """Print a simple text-based bar chart from a name-to-sales dictionary."""
