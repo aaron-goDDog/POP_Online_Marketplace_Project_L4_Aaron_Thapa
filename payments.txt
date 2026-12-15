@@ -1,0 +1,1 @@
+ORD1|CustomerA|Card|600.0|Successful

@@ -1,5 +1,6 @@
 """created tuples to store valid values."""
 USER_ROLES = ("customer", "seller", "admin")
+MAX_LOGIN_ATTEMPTS = 3
 
 def clean_field(value):
     """Keep TXT fields safe by replacing characters that could split a record."""
@@ -191,6 +192,14 @@ class Cart:
             )
         print("Total: Rs.", format(self.calculate_total(), ".2f"))
 
+class CartItem:
+    def __init__(self, product, quantity):
+        self.product = product
+        self.quantity = quantity
+
+    def subtotal(self):
+        return self.product.price * self.quantity
+
 class OrderItem:
     def __init__(self, product, quantity):
         """Create the object and initialize its required data."""
@@ -381,23 +390,29 @@ class Marketplace:
         print("New admin created successfully. Admin ID:", admin.user_id)
 
     def login(self):
-        """Match credentials first, then enforce account suspension and seller approval rules."""
+        """Allow up to MAX_LOGIN_ATTEMPTS tries, then return to the main menu."""
         print("\n========== LOGIN ==========")
-        username = input("Username: ").strip()
-        password = input("Password: ").strip()
-        for user in self.users:
-            if user.username == username and user.password == password:
-                """ A suspended account must not be able to enter any dashboard."""
-                if user.status == "suspended":
-                    print("This account has been suspended. Please contact an admin.")
-                    return None
-                """Sellers need explicit admin approval before using seller features."""
-                if isinstance(user, Seller) and user.status != "approved":
-                    print("Seller account is", user.status + ". Please wait for admin approval.")
-                    return None
-                print("Login successful!")
-                return user
-        print("Incorrect username or password.")
+        for attempt in range(1, MAX_LOGIN_ATTEMPTS + 1):
+            username = input("Username: ").strip()
+            password = input("Password: ").strip()
+            for user in self.users:
+                if user.username == username and user.password == password:
+                    # A suspended account must not be able to enter any dashboard.
+                    if user.status == "suspended":
+                        print("This account has been suspended. Please contact an admin.")
+                        return None
+                    # Sellers need explicit admin approval before using seller features.
+                    if isinstance(user, Seller) and user.status != "approved":
+                        print("Seller account is", user.status + ". Please wait for admin approval.")
+                        return None
+                    print("Login successful!")
+                    return user
+
+            remaining = MAX_LOGIN_ATTEMPTS - attempt
+            if remaining > 0:
+                print(f"Incorrect username or password. {remaining} attempt(s) left.\n")
+
+        print("Too many failed attempts. Returning to the main menu.")
         return None
     
     def load_categories(self):
@@ -1144,27 +1159,28 @@ class Marketplace:
         print("Complaint marked as resolved." if found else "Complaint not found.")
 
     def sales_report(self, seller_filter=None):
-            """Calculate sales totals and display product, seller, and category summaries."""
-            product_sales = {}
-            seller_sales = {}
-            category_sales = {}
-            total_revenue = 0
-            total_items = 0
-            for row in self.read_order_records():
-                if row[9] == "Cancelled":
-                    continue
-                seller_name = row[5]
-                if seller_filter is not None and seller_name != seller_filter:
-                    continue
-                try:
-                    amount = float(row[8])
-                except ValueError:
-                    continue
-                product_sales[row[3]] = product_sales.get(row[3], 0) + amount
-                seller_sales[seller_name] = seller_sales.get(seller_name, 0) + amount
-                category_sales[row[4]] = category_sales.get(row[4], 0) + amount
-                total_revenue += amount
-                total_items += 1
+        """Calculate sales totals and display product, seller, and category summaries."""
+        product_sales = {}
+        seller_sales = {}
+        category_sales = {}
+        total_revenue = 0
+        total_items = 0
+        for row in self.read_order_records():
+            if row[9] == "Cancelled":
+                continue
+            seller_name = row[5]
+            if seller_filter is not None and seller_name != seller_filter:
+                continue
+            try:
+                amount = float(row[8])
+            except ValueError:
+                continue
+            product_sales[row[3]] = product_sales.get(row[3], 0) + amount
+            seller_sales[seller_name] = seller_sales.get(seller_name, 0) + amount
+            category_sales[row[4]] = category_sales.get(row[4], 0) + amount
+            total_revenue += amount
+            total_items += 1
+
             print("\n========== SALES ANALYTICS ==========")
             print("Total revenue: Rs.", format(total_revenue, ".2f"))
             print("Order line items:", total_items)
