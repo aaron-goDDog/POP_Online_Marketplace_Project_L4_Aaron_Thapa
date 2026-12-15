@@ -638,6 +638,7 @@ class Marketplace:
         if confirm == "y":
             self.products.remove(product)
             self.save_products()
+            self.remove_product_from_carts(product.product_id)
             print("Product deleted.")
 
     def restock_product(self, seller):
@@ -820,6 +821,23 @@ class Marketplace:
         if not found:
             print("You have no previous orders.")
 
+    def remove_product_from_carts(self, product_id):
+        """Remove a deleted product from every customer's cart and save the carts."""
+        for cart in self.carts.values():
+            cart.items = [i for i in cart.items if i.product.product_id != product_id]
+        self.save_carts()
+
+    def remove_unavailable_items(self, cart):
+        """Safety net: drop any cart line whose product no longer exists."""
+        removed = False
+        for item in cart.items[:]:
+            if item.product not in self.products:
+                print("Removed from cart (no longer available):", item.product.name)
+                cart.items.remove(item)
+                removed = True
+        if removed:
+            self.save_carts()
+
     def cancel_order(self, customer):
         """Cancel a customer order (only while it is still 'Placed') and restore its stock."""
         grouped = {}
@@ -880,6 +898,7 @@ class Marketplace:
     
     def purchase(self, customer, cart):
         """Validate a cart, take a demo payment, reduce stock, and save the order."""
+        self.remove_unavailable_items(cart)
         if not cart.items:
             print("Your cart is empty.")
             return
@@ -1122,6 +1141,7 @@ class Marketplace:
                     continue
                 if input("Confirm deletion? (y/n): ").lower() == "y":
                     self.products.remove(product)
+                    self.remove_product_from_carts(product.product_id)
                     self.save_products()
                     print("Product deleted.")
 
@@ -1276,6 +1296,7 @@ def customer_menu(marketplace, customer):
         elif choice == "2":
             marketplace.search_products()
         elif choice == "3":
+            marketplace.remove_unavailable_items(cart)
             cart.display()
             if cart.items:
                 print("1. Remove item")
