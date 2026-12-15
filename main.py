@@ -82,6 +82,7 @@ class Customer(User):
         print("5. Cancel an order")
         print("6. Write a product review")
         print("7. Submit a complaint")
+        print("8. View product reviews")
         print("0. Logout")
 
 class Admin(User):
@@ -933,6 +934,32 @@ class Marketplace:
             )
         print("Review saved successfully.")
 
+    def view_reviews(self):
+        """Show all reviews and the average rating for a chosen product."""
+        self.display_products()
+        product = self.find_product(input("Product ID to view reviews: ").strip())
+        if product is None:
+            print("Product not found.")
+            return
+        reviews = []
+        with open("reviews.txt", "r") as file:
+            for line in file:
+                data = line.rstrip("\n").split("|")
+                if len(data) == 4 and data[0] == product.product_id:
+                    try:
+                        reviews.append((data[1], int(data[2]), data[3]))
+                    except ValueError:
+                        pass
+        print("\n========== REVIEWS FOR", product.name.upper(), "==========")
+        if not reviews:
+            print("No reviews yet for this product.")
+            return
+        average = sum(r[1] for r in reviews) / len(reviews)
+        print(f"Average rating: {average:.1f}/5 ({len(reviews)} review(s))\n")
+        for username, rating, comment in reviews:
+            print(f"{username} | Rating: {rating}/5")
+            print("   ", comment)
+
     def submit_complaint(self, customer):
         """Collect a complaint and save it with a reference ID and Open status."""
         subject = clean_field(input("Complaint subject: "))
@@ -1272,6 +1299,8 @@ def customer_menu(marketplace, customer):
             marketplace.write_review(customer)
         elif choice == "7":
             marketplace.submit_complaint(customer)
+        elif choice == "8":
+            marketplace.view_reviews()
         elif choice == "0":
             marketplace.save_carts()
             break
