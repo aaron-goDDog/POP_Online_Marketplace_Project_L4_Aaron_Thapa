@@ -891,29 +891,62 @@ class Marketplace:
             self.carts[customer.username] = Cart(customer)
         return self.carts[customer.username]
 
+
     def save_order(self, order):
-        """Append each item in an order as a separate order record."""
-        with open("orders.txt", "a") as file:
+        """Append each order item as a separate CSV record."""
+
+        headers = [
+            "order_id", "customer_username", "product_id",
+            "product_name", "category", "seller_name",
+            "quantity", "price", "subtotal", "status"
+        ]
+
+        with open("orders.csv", "a", newline="", encoding="utf-8") as file:
+            writer = csv.writer(file)
+
             for item in order.items:
-                file.write(
-                    f"{order.order_id}|{clean_field(order.customer.username)}|"
-                    f"{item.product_id}|{clean_field(item.product_name)}|"
-                    f"{clean_field(item.category)}|{clean_field(item.seller_name)}|"
-                    f"{item.quantity}|{item.price}|{item.subtotal()}|{order.status}\n"
-                )
+                writer.writerow([
+                    order.order_id,
+                    order.customer.username,
+                    item.product_id,
+                    item.product_name,
+                    item.category,
+                    item.seller_name,
+                    item.quantity,
+                    item.price,
+                    item.subtotal(),
+                    order.status
+                ])
+
+
 
     def read_order_records(self):
-        """Read order records and support both current and older record formats."""
-        records = []
-        with open("orders.txt", "r") as file:
-            for line in file:
-                data = line.strip().split("|")
-                if len(data) == 10:
-                    records.append(data)
-                elif len(data) == 9: 
-                    data.append("Placed")
-                    records.append(data)
+        """Return order records as lists in the existing field order."""
+
+        with open("orders.csv", "r", newline="", encoding="utf-8") as file:
+            reader = csv.DictReader(file)
+
+            records = []
+
+            for row in reader:
+                try:
+                    records.append([
+                        row["order_id"],
+                        row["customer_username"],
+                        row["product_id"],
+                        row["product_name"],
+                        row["category"],
+                        row["seller_name"],
+                        row["quantity"],
+                        row["price"],
+                        row["subtotal"],
+                        row["status"]
+                    ])
+                except KeyError:
+                    continue
+
         return records
+
 
     def view_customer_orders(self, customer):
         """Display order history belonging to the selected customer only."""
@@ -984,22 +1017,43 @@ class Marketplace:
         self.rewrite_order_status(order_id, "Cancelled")
         print("Order cancelled and available stock restored.")
 
+
     def rewrite_order_status(self, order_id, status):
-        """Update the status on every TXT record belonging to one order."""
+        """Update the status of every item belonging to an order."""
+
         records = self.read_order_records()
-        with open("orders.txt", "w") as file:
+
+        with open("orders.csv", "w", newline="", encoding="utf-8") as file:
+            writer = csv.writer(file)
+
+            writer.writerow([
+                "order_id", "customer_username", "product_id",
+                "product_name", "category", "seller_name",
+                "quantity", "price", "subtotal", "status"
+            ])
+
             for row in records:
                 if row[0] == order_id:
                     row[9] = status
-                file.write("|".join(row) + "\n")
+
+                writer.writerow(row)
+
+
 
     def save_payment(self, order, method):
-        """Append a payment record to the payments TXT file."""
-        with open("payments.txt", "a") as file:
-            file.write(
-                f"{order.order_id}|{clean_field(order.customer.username)}|"
-                f"{method}|{order.calculate_total()}|Successful\n"
-            )
+        """Append a payment record to the CSV file."""
+
+        with open("payments.csv", "a", newline="", encoding="utf-8") as file:
+            writer = csv.writer(file)
+
+            writer.writerow([
+                order.order_id,
+                order.customer.username,
+                method,
+                order.calculate_total(),
+                "Successful"
+            ])
+
 
     def count_order_lines(self):
         """Count saved order-item records for generating the next order ID."""
