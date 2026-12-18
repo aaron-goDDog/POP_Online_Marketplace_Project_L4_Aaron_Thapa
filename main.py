@@ -478,18 +478,27 @@ class Marketplace:
         return None
     
     def load_categories(self):
-        """  Read one category per line and store unique names in a set."""
-        with open("categories.txt", "r") as file:
-            for line in file:
-                category = line.strip()
+        """Load category names from CSV."""
+
+        with open("categories.csv", "r", newline="", encoding="utf-8") as file:
+            reader = csv.DictReader(file)
+
+            for row in reader:
+                category = row.get("category", "").strip()
+
                 if category:
                     self.categories.add(category)
 
+
     def save_categories(self):
-        """ Write categories in sorted order so the TXT file remains easy to inspect."""
-        with open("categories.txt", "w") as file:
+        """Save categories in alphabetical order."""
+
+        with open("categories.csv", "w", newline="", encoding="utf-8") as file:
+            writer = csv.writer(file)
+            writer.writerow(["category"])
+
             for category in sorted(self.categories):
-                file.write(clean_field(category) + "\n")
+                writer.writerow([category])
 
     def create_default_categories(self):
         """ Add starter categories only when the saved category list is empty."""
@@ -535,51 +544,72 @@ class Marketplace:
             else:
                 print("Invalid choice.")
 
-    def load_products(self):
-        """ Resolves seller usernames to Seller objects before rebuilding product objects."""
-        seller_dictionary = {}
-        for user in self.users:
-            if isinstance(user, Seller):
-                seller_dictionary[user.username] = user
 
-        with open("products.txt", "r") as file:
-            for line in file:
-                data = line.rstrip("\n").split("|")
+    def load_products(self):
+        """Load products and reconnect each product to its seller object."""
+
+        seller_dictionary = {
+            user.username: user
+            for user in self.users
+            if isinstance(user, Seller)
+        }
+
+        with open("products.csv", "r", newline="", encoding="utf-8") as file:
+            reader = csv.DictReader(file)
+
+            for row in reader:
                 try:
-                    """ records that stored illustrations. Illustration data is ignored."""
-                    if len(data) == 6:
-                        product_id, name, category, price, stock, seller_name = data
-                        description = "No description provided."
-                    elif len(data) == 7:
-                        product_id, name, category, price, stock, seller_name, description = data
-                    elif len(data) == 8:
-                        product_id, name, category, price, stock, seller_name, description, _old_art = data
-                    else:
-                        continue
-                    seller = seller_dictionary.get(seller_name)
+                    seller = seller_dictionary.get(row["seller_username"])
+
                     if seller is None:
                         continue
+
+                    price = float(row["price"])
+                    stock = int(row["stock"])
+
+                    if not math.isfinite(price) or price <= 0 or stock < 0:
+                        continue
+
                     product = Product(
-                        product_id, name, category, float(price), int(stock),
-                        seller, description
+                        row["product_id"],
+                        row["name"],
+                        row["category"],
+                        price,
+                        stock,
+                        seller,
+                        row["description"]
                     )
+
                     self.products.append(product)
-                    self.categories.add(category)
-                except (ValueError, IndexError):
+                    self.categories.add(product.category)
+
+                except (KeyError, ValueError, TypeError):
                     print("Invalid product record skipped.")
 
+
     def save_products(self):
-        """ Saving the current product fields."""
-        with open("products.txt", "w") as file:
+        """Save all product records using CSV."""
+
+        headers = [
+            "product_id", "name", "category", "price",
+            "stock", "seller_username", "description"
+        ]
+
+        with open("products.csv", "w", newline="", encoding="utf-8") as file:
+            writer = csv.DictWriter(file, fieldnames=headers)
+            writer.writeheader()
+
             for product in self.products:
-                file.write(
-                    f"{clean_field(product.product_id)}|"
-                    f"{clean_field(product.name)}|"
-                    f"{clean_field(product.category)}|"
-                    f"{product.price}|{product.get_stock()}|"
-                    f"{clean_field(product.seller.username)}|"
-                    f"{clean_field(product.description)}\n"
-                )
+                writer.writerow({
+                    "product_id": product.product_id,
+                    "name": product.name,
+                    "category": product.category,
+                    "price": product.price,
+                    "stock": product.get_stock(),
+                    "seller_username": product.seller.username,
+                    "description": product.description
+                })
+
 
     def create_default_products(self):
         """Add sample products only when no products have been loaded."""
