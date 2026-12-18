@@ -1045,25 +1045,21 @@ class Marketplace:
 
 
     def rewrite_order_status(self, order_id, status):
-        """Update the status of every item belonging to an order."""
+        """Safely update all records belonging to an order."""
+
+        headers = [
+            "order_id", "customer_username", "product_id",
+            "product_name", "category", "seller_name",
+            "quantity", "price", "subtotal", "status"
+        ]
 
         records = self.read_order_records()
 
-        with open("orders.csv", "w", newline="", encoding="utf-8") as file:
-            writer = csv.writer(file)
+        for row in records:
+            if row[0] == order_id:
+                row[9] = status
 
-            writer.writerow([
-                "order_id", "customer_username", "product_id",
-                "product_name", "category", "seller_name",
-                "quantity", "price", "subtotal", "status"
-            ])
-
-            for row in records:
-                if row[0] == order_id:
-                    row[9] = status
-
-                writer.writerow(row)
-
+        write_csv_safely("orders.csv", headers, records)
 
 
     def save_payment(self, order, method):
