@@ -8,7 +8,7 @@ from models.cart import Cart, CartItem
 
 from services.order_service import OrderService
 from services.report_service import ReportService
-from storage.csv_storage import write_csv_safely
+from storage.csv_storage import write_csv_safely, get_data_path
 
 
 USER_ROLES = ("customer", "seller", "admin")
@@ -68,7 +68,9 @@ class Marketplace:
 
     
     def create_files(self):
-        """Create CSV files with headers if they do not already exist."""
+        """Create CSV files with headers inside the data directory."""
+
+        os.makedirs("data", exist_ok=True)
 
         file_headers = {
             "users.csv": [
@@ -99,19 +101,19 @@ class Marketplace:
         }
 
         for filename, headers in file_headers.items():
-            if not os.path.exists(filename):
+            file_path = get_data_path(filename)
+
+            if not os.path.exists(file_path):
                 with open(
-                    filename, "w", newline="", encoding="utf-8"
+                    file_path, "w", newline="", encoding="utf-8"
                 ) as file:
                     writer = csv.writer(file)
                     writer.writerow(headers)
 
-
-
     def load_users(self):
         """Load user records and rebuild the correct user subclass."""
 
-        with open("users.csv", "r", newline="", encoding="utf-8") as file:
+        with open(get_data_path("users.csv"), "r", newline="", encoding="utf-8") as file:
             reader = csv.DictReader(file)
 
             for row in reader:
@@ -141,7 +143,7 @@ class Marketplace:
     def save_users(self):
         """Save all user objects as CSV records."""
 
-        with open("users.csv", "w", newline="", encoding="utf-8") as file:
+        with open(get_data_path("users.csv"), "w", newline="", encoding="utf-8") as file:
             headers = [
                 "user_id", "username", "password", "role", "status"
             ]
@@ -266,7 +268,7 @@ class Marketplace:
     def load_categories(self):
         """Load category names from CSV."""
 
-        with open("categories.csv", "r", newline="", encoding="utf-8") as file:
+        with open(get_data_path("categories.csv"), "r", newline="", encoding="utf-8") as file:
             reader = csv.DictReader(file)
 
             for row in reader:
@@ -279,7 +281,7 @@ class Marketplace:
     def save_categories(self):
         """Save categories in alphabetical order."""
 
-        with open("categories.csv", "w", newline="", encoding="utf-8") as file:
+        with open(get_data_path("categories.csv"), "w", newline="", encoding="utf-8") as file:
             writer = csv.writer(file)
             writer.writerow(["category"])
 
@@ -340,7 +342,7 @@ class Marketplace:
             if isinstance(user, Seller)
         }
 
-        with open("products.csv", "r", newline="", encoding="utf-8") as file:
+        with open(get_data_path("products.csv"), "r", newline="", encoding="utf-8") as file:
             reader = csv.DictReader(file)
 
             for row in reader:
@@ -625,7 +627,7 @@ class Marketplace:
     def load_carts(self):
         """Restore valid saved cart items."""
 
-        with open("carts.csv", "r", newline="", encoding="utf-8") as file:
+        with open(get_data_path("carts.csv"), "r", newline="", encoding="utf-8") as file:
             reader = csv.DictReader(file)
 
             for row in reader:
@@ -657,7 +659,7 @@ class Marketplace:
     def save_carts(self):
         """Save every customer's cart."""
 
-        with open("carts.csv", "w", newline="", encoding="utf-8") as file:
+        with open(get_data_path("carts.csv"), "w", newline="", encoding="utf-8") as file:
             writer = csv.writer(file)
             writer.writerow(["username", "product_id", "quantity"])
 
@@ -686,7 +688,7 @@ class Marketplace:
             "quantity", "price", "subtotal", "status"
         ]
 
-        with open("orders.csv", "a", newline="", encoding="utf-8") as file:
+        with open(get_data_path("orders.csv"), "a", newline="", encoding="utf-8") as file:
             writer = csv.writer(file)
 
             for item in order.items:
@@ -708,7 +710,7 @@ class Marketplace:
     def read_order_records(self):
         """Return order records as lists in the existing field order."""
 
-        with open("orders.csv", "r", newline="", encoding="utf-8") as file:
+        with open(get_data_path("orders.csv"), "r", newline="", encoding="utf-8") as file:
             reader = csv.DictReader(file)
 
             records = []
@@ -769,7 +771,7 @@ class Marketplace:
     def save_payment(self, order, method):
         """Append a payment record to the CSV file."""
 
-        with open("payments.csv", "a", newline="", encoding="utf-8") as file:
+        with open(get_data_path("payments.csv"), "a", newline="", encoding="utf-8") as file:
             writer = csv.writer(file)
 
             writer.writerow([
@@ -814,7 +816,7 @@ class Marketplace:
             return
 
         # Check whether the customer already reviewed this product.
-        with open("reviews.csv", "r", newline="", encoding="utf-8") as file:
+        with open(get_data_path("reviews.csv"), "r", newline="", encoding="utf-8") as file:
             reader = csv.DictReader(file)
 
             for row in reader:
@@ -837,7 +839,7 @@ class Marketplace:
             print("Review cannot be empty.")
             return
 
-        with open("reviews.csv", "a", newline="", encoding="utf-8") as file:
+        with open(get_data_path("reviews.csv"), "a", newline="", encoding="utf-8") as file:
             writer = csv.writer(file)
             writer.writerow([
                 product.product_id,
@@ -858,7 +860,7 @@ class Marketplace:
             return
         reviews = []
 
-        with open("reviews.csv", "r", newline="", encoding="utf-8") as file:
+        with open(get_data_path("reviews.csv"), "r", newline="", encoding="utf-8") as file:
             reader = csv.DictReader(file)
 
             for row in reader:
@@ -889,7 +891,7 @@ class Marketplace:
             print("Both fields are required.")
             return
         complaint_id = "C" + str(self.count_complaints() + 1).zfill(3)
-        with open("complaints.csv", "a", newline="", encoding="utf-8") as file:
+        with open(get_data_path("complaints.csv"), "a", newline="", encoding="utf-8") as file:
             writer = csv.writer(file)
 
             writer.writerow([
@@ -904,7 +906,7 @@ class Marketplace:
     def count_complaints(self):
         """Count saved complaint records."""
 
-        with open("complaints.csv", "r", newline="", encoding="utf-8") as file:
+        with open(get_data_path("complaints.csv"), "r", newline="", encoding="utf-8") as file:
             reader = csv.DictReader(file)
             return sum(1 for row in reader)
 
@@ -1103,7 +1105,7 @@ class Marketplace:
 
     def manage_complaints(self):
         """Display complaints and mark a selected complaint as resolved."""
-        with open("complaints.csv", "r", newline="", encoding="utf-8") as file:
+        with open(get_data_path("complaints.csv"), "r", newline="", encoding="utf-8") as file:
             reader = csv.DictReader(file)
             rows = list(reader)
 
@@ -1134,7 +1136,7 @@ class Marketplace:
                 row["status"] = "Resolved"
                 found = True
 
-        with open("complaints.csv", "w", newline="", encoding="utf-8") as file:
+        with open(get_data_path("complaints.csv"), "w", newline="", encoding="utf-8") as file:
             headers = [
                 "complaint_id", "username", "subject",
                 "message", "status"
