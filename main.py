@@ -1566,14 +1566,46 @@ class Marketplace:
         print("\nSALES BY CATEGORY")
         self.display_chart(category_sales)
 
+    
     def display_chart(self, data):
-        """Print a simple text-based bar chart from a name-to-sales dictionary."""
+        """Display a sorted and proportionally scaled terminal bar chart."""
+
         if not data:
             print("No sales available.")
             return
-        for name, amount in data.items():
-            bars = "#" * min(int(amount / 100), 50)
-            print(f"{name:20} Rs.{amount:10.2f} {bars}")
+
+        maximum = max(data.values())
+
+        if maximum <= 0:
+            print("No positive sales available.")
+            return
+
+        # Display the highest-selling entries first.
+        sorted_data = sorted(
+            data.items(),
+            key=lambda item: item[1],
+            reverse=True
+        )
+
+        print("-" * 65)
+
+        for name, amount in sorted_data:
+            bar_length = int((amount / maximum) * 40)
+
+            # Ensure a positive amount remains visible.
+            if amount > 0:
+                bar_length = max(1, bar_length)
+
+            bars = "#" * bar_length
+
+            print(
+                f"{name[:18]:18} | "
+                f"Rs.{amount:10.2f} | "
+                f"{bars}"
+            )
+
+        print("-" * 65)
+
 
     def seller_orders(self, seller):
         """Display order items that belong to the selected seller."""
