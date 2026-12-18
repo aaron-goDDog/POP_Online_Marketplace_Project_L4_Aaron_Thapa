@@ -731,8 +731,8 @@ class Marketplace:
                 if price_text:
                     try:
                         new_price = float(price_text)
-                        if new_price <= 0:
-                            raise ValueError
+                        if not math.isfinite(new_price) or new_price <= 0:
+                            raise ValueErrorr
                         product.price = new_price
                     except ValueError:
                         print("Invalid price. Price was not changed.")
@@ -1413,8 +1413,10 @@ class Marketplace:
                         if price:
                             try:
                                 value = float(price)
-                                if value > 0:
+                                if math.isfinite(value) and value > 0:
                                     product.price = value
+                                else:
+                                        print("Price must be a valid positive number.")
                                 else:
                                     print("Price must be positive; unchanged.")
                             except ValueError:
