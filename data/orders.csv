@@ -1,0 +1,4 @@
+order_id,customer_username,product_id,product_name,category,seller_name,quantity,price,subtotal,status
+ORD1,CustomerA,P003,Notebook,Stationery,SellerA,3,200.0,600.0,Cancelled
+ORD2,CustomerA,P001,Keyboard,Electronics,SellerA,3,2500.0,7500.0,Placed
+ORD2,CustomerA,P004,Iphone17,Electronics,SellerA,2,60000.0,120000.0,Placed

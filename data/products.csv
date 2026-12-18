@@ -1,0 +1,5 @@
+product_id,name,category,price,stock,seller_username,description
+P001,Keyboard,Electronics,2500.0,7,SellerA,Mechanical keyboard with responsive keys.
+P002,Mouse,Electronics,1200.0,15,SellerA,Comfortable computer mouse for everyday use.
+P003,Notebook,Stationery,200.0,30,SellerA,Ruled notebook for notes and study.
+P004,Iphone16,Electronics,60000.0,0,SellerA,2nd hand iphone.

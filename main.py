@@ -1417,8 +1417,6 @@ class Marketplace:
                                     product.price = value
                                 else:
                                         print("Price must be a valid positive number.")
-                                else:
-                                    print("Price must be positive; unchanged.")
                             except ValueError:
                                 print("Invalid price; unchanged.")
                         self.save_products()
