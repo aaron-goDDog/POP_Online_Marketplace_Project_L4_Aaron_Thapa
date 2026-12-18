@@ -1,3 +1,7 @@
+import csv
+import math
+import os
+
 """created tuples to store valid values."""
 USER_ROLES = ("customer", "seller", "admin")
 MAX_LOGIN_ATTEMPTS = 3
@@ -1397,13 +1401,14 @@ def main():
     marketplace = Marketplace()
     while True:
         print("\n")
-        print("*/==================================\\=")
-        print("|     |PURANO DUKAN MARKETPLACE|    |")
-        print("*\\==================================/")
-        print("\n1. Log In")
-        print("2. Sign Up")
-        print("0. Exit")
-        choice = input("Choose an option: ").strip()
+        print("SIGN IN")
+        print("        ==================== ")
+        print("        | 1. Log In        | ")
+        print("        | 2. Sign Up       | ")
+        print("        | 3. Exit.         | ")
+        print("        ====================")
+        print("\n ")
+        choice = input("      | Choose an option: | ").strip()
         if choice == "1":
             user = marketplace.login()
             if user is None:
@@ -1416,7 +1421,7 @@ def main():
                 admin_menu(marketplace, user)
         elif choice == "2":
             marketplace.register()
-        elif choice == "0":
+        elif choice == "3":
             marketplace.save_carts()
             print("Thank you for using Purano Dukan Marketplace!")
             break
