@@ -615,28 +615,27 @@ class Marketplace:
 
 
     def save_products(self):
-        """Save all product records using CSV."""
+        """Save products safely using a temporary CSV file."""
 
         headers = [
             "product_id", "name", "category", "price",
             "stock", "seller_username", "description"
         ]
 
-        with open("products.csv", "w", newline="", encoding="utf-8") as file:
-            writer = csv.DictWriter(file, fieldnames=headers)
-            writer.writeheader()
+        rows = []
 
-            for product in self.products:
-                writer.writerow({
-                    "product_id": product.product_id,
-                    "name": product.name,
-                    "category": product.category,
-                    "price": product.price,
-                    "stock": product.get_stock(),
-                    "seller_username": product.seller.username,
-                    "description": product.description
-                })
+        for product in self.products:
+            rows.append([
+                product.product_id,
+                product.name,
+                product.category,
+                product.price,
+                product.get_stock(),
+                product.seller.username,
+                product.description
+            ])
 
+        write_csv_safely("products.csv", headers, rows)
 
     def create_default_products(self):
         """Add sample products only when no products have been loaded."""
