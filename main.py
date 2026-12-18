@@ -118,7 +118,7 @@ class Product:
         self.__stock = stock                 #Used Encapsulation
 
     def get_stock(self):
-        """ Returning stock through a method instead of allowing other classes to edit the attribute."""
+        """ ing stock through a method instead of allowing other classes to edit the attribute."""
         return self.__stock
 
     def reduce_stock(self, quantity):
@@ -281,15 +281,46 @@ class Marketplace:
         self.create_default_products()
         self.load_carts()
 
+    
     def create_files(self):
-        """ Opening each file in append mode creates it if missing without erasing existing data."""
-        filenames = [
-            "users.txt", "products.txt", "categories.txt", "carts.txt",
-            "orders.txt", "payments.txt", "reviews.txt", "complaints.txt"
-        ]
-        for filename in filenames:
-            with open(filename, "a") as file:
-                pass
+        """Create CSV files with headers if they do not already exist."""
+
+        file_headers = {
+            "users.csv": [
+                "user_id", "username", "password", "role", "status"
+            ],
+            "products.csv": [
+                "product_id", "name", "category", "price",
+                "stock", "seller_username", "description"
+            ],
+            "categories.csv": ["category"],
+            "carts.csv": ["username", "product_id", "quantity"],
+            "orders.csv": [
+                "order_id", "customer_username", "product_id",
+                "product_name", "category", "seller_name",
+                "quantity", "price", "subtotal", "status"
+            ],
+            "payments.csv": [
+                "order_id", "customer_username", "method",
+                "amount", "status"
+            ],
+            "reviews.csv": [
+                "product_id", "username", "rating", "comment"
+            ],
+            "complaints.csv": [
+                "complaint_id", "username", "subject",
+                "message", "status"
+            ]
+        }
+
+        for filename, headers in file_headers.items():
+            if not os.path.exists(filename):
+                with open(
+                    filename, "w", newline="", encoding="utf-8"
+                ) as file:
+                    writer = csv.writer(file)
+                    writer.writerow(headers)
+
 
     def load_users(self):
         """ Rebuild the correct subclass object from each saved user record."""
@@ -362,9 +393,12 @@ class Marketplace:
         if not username or not password:
             print("Username and password cannot be empty.")
             return
-        if any(user.username == username for user in self.users):
-            print("Username already exists.")
-            return
+        if any(
+            user.username.lower() == username.lower()
+            for user in self.users
+        ):
+            print("Username Already exists.")
+
         user_id = self.generate_user_id()
         if choice == "1":
             user = Customer(user_id, username, password)

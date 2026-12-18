@@ -1,1 +1,0 @@
-ORD1|CustomerA|P003|Notebook|Stationery|SellerA|3|200.0|600.0|Placed

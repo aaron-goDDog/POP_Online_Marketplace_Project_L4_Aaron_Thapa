@@ -1,0 +1,2 @@
+order_id,customer_username,product_id,product_name,category,seller_name,quantity,price,subtotal,status
+ORD1,CustomerA,P003,Notebook,Stationery,SellerA,3,200.0,600.0,Placed
