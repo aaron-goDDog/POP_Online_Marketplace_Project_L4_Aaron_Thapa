@@ -1162,16 +1162,24 @@ class Marketplace:
             print("Both fields are required.")
             return
         complaint_id = "C" + str(self.count_complaints() + 1).zfill(3)
-        with open("complaints.txt", "a") as file:
-            file.write(
-                f"{complaint_id}|{customer.username}|{subject}|{message}|Open\n"
-            )
+        with open("complaints.csv", "a", newline="", encoding="utf-8") as file:
+            writer = csv.writer(file)
+
+            writer.writerow([
+                complaint_id,
+                customer.username,
+                subject,
+                message,
+                "Open"
+            ])
         print("Complaint submitted. Reference:", complaint_id)
 
     def count_complaints(self):
         """Count saved complaint records."""
-        with open("complaints.txt", "r") as file:
-            return sum(1 for line in file if line.strip())
+
+        with open("complaints.csv", "r", newline="", encoding="utf-8") as file:
+            reader = csv.DictReader(file)
+            return sum(1 for row in reader)
 
 # ============================================================
 # 1. ADMIN FUNCTIONS
@@ -1368,25 +1376,47 @@ class Marketplace:
 
     def manage_complaints(self):
         """Display complaints and mark a selected complaint as resolved."""
-        with open("complaints.txt", "r") as file:
-            rows = [line.strip().split("|") for line in file if line.strip()]
+        with open("complaints.csv", "r", newline="", encoding="utf-8") as file:
+            reader = csv.DictReader(file)
+            rows = list(reader)
+
         if not rows:
             print("No complaints.")
             return
+
         for row in rows:
-            if len(row) == 5:
-                print("\n", row[0], "|", row[1], "|", row[2],
-                      "|", row[3], "| Status:", row[4])
-        complaint_id = input("\nComplaint ID to resolve (Enter to return): ").strip()
+            print(
+                row["complaint_id"], "|",
+                row["username"], "|",
+                row["subject"], "|",
+                row["message"], "| Status:",
+                row["status"]
+            )
+
+        complaint_id = input(
+            "\nComplaint ID to resolve (Enter to return): "
+        ).strip()
+
         if not complaint_id:
             return
+
         found = False
-        with open("complaints.txt", "w") as file:
-            for row in rows:
-                if len(row) == 5 and row[0] == complaint_id:
-                    row[4] = "Resolved"
-                    found = True
-                file.write("|".join(row) + "\n")
+
+        for row in rows:
+            if row["complaint_id"] == complaint_id:
+                row["status"] = "Resolved"
+                found = True
+
+        with open("complaints.csv", "w", newline="", encoding="utf-8") as file:
+            headers = [
+                "complaint_id", "username", "subject",
+                "message", "status"
+            ]
+
+            writer = csv.DictWriter(file, fieldnames=headers)
+            writer.writeheader()
+            writer.writerows(rows)
+
         print("Complaint marked as resolved." if found else "Complaint not found.")
 
     def sales_report(self, seller_filter=None):
