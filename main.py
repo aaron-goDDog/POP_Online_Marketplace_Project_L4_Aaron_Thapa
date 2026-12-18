@@ -352,9 +352,18 @@ class Marketplace:
                     print("Invalid user record skipped.")
 
 
+
     def save_users(self):
-        """ Convert each user object back into a pipe-separated TXT record."""
-        with open("users.txt", "w") as file:
+        """Save all user objects as CSV records."""
+
+        with open("users.csv", "w", newline="", encoding="utf-8") as file:
+            headers = [
+                "user_id", "username", "password", "role", "status"
+            ]
+
+            writer = csv.DictWriter(file, fieldnames=headers)
+            writer.writeheader()
+
             for user in self.users:
                 if isinstance(user, Admin):
                     role = "admin"
@@ -362,10 +371,15 @@ class Marketplace:
                     role = "seller"
                 else:
                     role = "customer"
-                file.write(
-                    f"{user.user_id}|{clean_field(user.username)}|"
-                    f"{clean_field(user.password)}|{role}|{user.status}\n"
-                )
+
+                writer.writerow({
+                    "user_id": user.user_id,
+                    "username": user.username,
+                    "password": user.password,
+                    "role": role,
+                    "status": user.status
+                })
+
 
     def create_default_users(self):
         """ Seed sample accounts only on a fresh installation; existing accounts are left untouched."""
