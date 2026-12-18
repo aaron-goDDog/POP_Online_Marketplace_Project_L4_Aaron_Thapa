@@ -322,26 +322,35 @@ class Marketplace:
                     writer.writerow(headers)
 
 
+
     def load_users(self):
-        """ Rebuild the correct subclass object from each saved user record."""
-        with open("users.txt", "r") as file:
-            for line in file:
-                data = line.rstrip("\n").split("|")
-                if len(data) not in (4, 5):
-                    continue
-                user_id, username, password, role = data[:4]
-                status = data[4] if len(data) == 5 else "approved"
-                if role not in USER_ROLES:
-                    continue
-                if role == "customer":
-                    user = Customer(user_id, username, password, status)
-                elif role == "seller":
-                    user = Seller(user_id, username, password, status)
-                elif role == "admin":
-                    user = Admin(user_id, username, password, status)
-                else:
-                    continue
-                self.users.append(user)
+        """Load user records and rebuild the correct user subclass."""
+
+        with open("users.csv", "r", newline="", encoding="utf-8") as file:
+            reader = csv.DictReader(file)
+
+            for row in reader:
+                try:
+                    user_id = row["user_id"]
+                    username = row["username"]
+                    password = row["password"]
+                    role = row["role"]
+                    status = row["status"]
+
+                    if role == "customer":
+                        user = Customer(user_id, username, password, status)
+                    elif role == "seller":
+                        user = Seller(user_id, username, password, status)
+                    elif role == "admin":
+                        user = Admin(user_id, username, password, status)
+                    else:
+                        continue
+
+                    self.users.append(user)
+
+                except (KeyError, TypeError):
+                    print("Invalid user record skipped.")
+
 
     def save_users(self):
         """ Convert each user object back into a pipe-separated TXT record."""
