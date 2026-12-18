@@ -7,8 +7,8 @@ USER_ROLES = ("customer", "seller", "admin")
 MAX_LOGIN_ATTEMPTS = 3
 
 def clean_field(value):
-    """Keep TXT fields safe by replacing characters that could split a record."""
-    return str(value).replace("|", "/").replace("\n", " ").strip()
+    """Remove unwanted surrounding whitespace and normalise newlines."""
+    return str(value).replace("\r", " ").replace("\n", " ").strip()
 
 
 def pause():
