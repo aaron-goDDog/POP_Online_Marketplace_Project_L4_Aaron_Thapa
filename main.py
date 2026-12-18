@@ -836,35 +836,54 @@ class Marketplace:
         ]
         self.display_products(results)
 
+    
     def load_carts(self):
-        """Restore saved cart items when the customer and product records still exist."""
-        with open("carts.txt", "r") as file:
-            for line in file:
-                data = line.strip().split("|")
-                if len(data) != 3:
-                    continue
-                username, product_id, quantity_text = data
-                customer = next((u for u in self.users
-                                 if isinstance(u, Customer) and u.username == username), None)
-                product = self.find_product(product_id)
+        """Restore valid saved cart items."""
+
+        with open("carts.csv", "r", newline="", encoding="utf-8") as file:
+            reader = csv.DictReader(file)
+
+            for row in reader:
                 try:
-                    quantity = int(quantity_text)
-                    if customer and product and quantity > 0:
-                        cart = self.carts.setdefault(username, Cart(customer))
-                        if quantity <= product.get_stock():
-                            cart.items.append(CartItem(product, quantity))
-                except ValueError:
-                    pass
+                    username = row["username"]
+                    product_id = row["product_id"]
+                    quantity = int(row["quantity"])
+
+                    customer = next(
+                        (
+                            user for user in self.users
+                            if isinstance(user, Customer)
+                            and user.username == username
+                        ),
+                        None
+                    )
+
+                    product = self.find_product(product_id)
+
+                    if customer and product and 0 < quantity <= product.get_stock():
+                        cart = self.carts.setdefault(
+                            username, Cart(customer)
+                        )
+                        cart.items.append(CartItem(product, quantity))
+
+                except (KeyError, ValueError, TypeError):
+                    print("Invalid cart record skipped.")
 
     def save_carts(self):
-        """Write all current customer cart items to the carts TXT file."""
-        with open("carts.txt", "w") as file:
+        """Save every customer's cart."""
+
+        with open("carts.csv", "w", newline="", encoding="utf-8") as file:
+            writer = csv.writer(file)
+            writer.writerow(["username", "product_id", "quantity"])
+
             for username, cart in self.carts.items():
                 for item in cart.items:
-                    file.write(
-                        f"{clean_field(username)}|{item.product.product_id}|"
-                        f"{item.quantity}\n"
-                    )
+                    writer.writerow([
+                        username,
+                        item.product.product_id,
+                        item.quantity
+                    ])
+
 
     def get_cart(self, customer):
         """Return the customer cart, creating one if this customer has none yet."""
