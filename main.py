@@ -42,6 +42,33 @@ def get_positive_float(prompt):
         return None
 
 
+def write_csv_safely(filename, headers, rows):
+    """Write a complete CSV file through a temporary file."""
+
+    temporary_file = filename + ".tmp"
+
+    try:
+        with open(
+            temporary_file,
+            "w",
+            newline="",
+            encoding="utf-8"
+        ) as file:
+
+            writer = csv.writer(file)
+            writer.writerow(headers)
+            writer.writerows(rows)
+
+        # Replace the original only after the temporary file is complete.
+        os.replace(temporary_file, filename)
+
+    except Exception:
+        if os.path.exists(temporary_file):
+            os.remove(temporary_file)
+
+        raise
+
+
 class User:
     def __init__(self, user_id, username, password, status="approved"): 
         """Created constructor for User class to store account details shared by all users"""
