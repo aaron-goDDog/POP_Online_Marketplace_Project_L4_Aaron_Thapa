@@ -1082,21 +1082,34 @@ class Marketplace:
         return len(self.read_order_records())
 
     
+
     def purchase(self, customer, cart):
-        """Validate a cart, take a demo payment, reduce stock, and save the order."""
+        """Validate and process a purchase with rollback for failed file saves."""
+
         self.remove_unavailable_items(cart)
+
         if not cart.items:
             print("Your cart is empty.")
             return
+
+        # Validate all stock before accepting payment.
         for item in cart.items:
+            if item.quantity <= 0:
+                print("Invalid cart quantity.")
+                return
+
             if item.quantity > item.product.get_stock():
                 print("Insufficient stock for:", item.product.name)
                 return
+
         cart.display()
+
         print("\n========== PAYMENT ==========")
         print("1. Card payment")
         print("2. Cash payment")
+
         choice = input("Choose payment method: ").strip()
+
         if choice == "1":
             payment = CardPayment()
             method = "Card"
@@ -1106,21 +1119,55 @@ class Marketplace:
         else:
             print("Invalid payment option.")
             return
+
         total = cart.calculate_total()
+
         if not process_payment(payment, total):
             print("Payment failed.")
             return
-        order = Order("ORD" + str(self.count_order_lines() + 1), customer, cart)
-        for item in cart.items:
-            item.product.reduce_stock(item.quantity)
-        self.save_products()
-        self.save_order(order)
-        self.save_payment(order, method)
+
+        # Preserve the original stock values for rollback.
+        original_stock = [
+            (item.product, item.product.get_stock())
+            for item in cart.items
+        ]
+
+        order = Order(
+            "ORD" + str(self.count_order_lines() + 1),
+            customer,
+            cart
+        )
+
+        try:
+            # Reduce stock in memory.
+            for item in cart.items:
+                item.product.reduce_stock(item.quantity)
+
+            # Save the updated data.
+            self.save_products()
+            self.save_order(order)
+            self.save_payment(order, method)
+
+        except (OSError, ValueError, csv.Error) as error:
+            # Restore stock in memory if a save fails.
+            for product, old_stock in original_stock:
+                product.set_stock(old_stock)
+
+            # Save the restored stock where possible.
+            try:
+                self.save_products()
+            except OSError:
+                print("WARNING: Stock rollback could not be saved.")
+
+            print("Purchase could not be completed:", error)
+            print("Please check the saved records.")
+            return
+
         print("\nPurchase completed successfully!")
         order.display()
+
         cart.items.clear()
         self.save_carts()
-
 
     def write_review(self, customer):
         """Allow customers to review products they have purchased."""
