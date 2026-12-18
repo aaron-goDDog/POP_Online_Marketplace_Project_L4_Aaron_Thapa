@@ -1099,28 +1099,70 @@ class Marketplace:
         cart.items.clear()
         self.save_carts()
 
+
     def write_review(self, customer):
-        """Collect a product rating and comment and save the review."""
+        """Allow customers to review products they have purchased."""
+
         self.display_products()
-        product = self.find_product(input("Product ID to review: ").strip())
+
+        product_id = input("Product ID to review: ").strip()
+        product = self.find_product(product_id)
+
         if product is None:
             print("Product not found.")
             return
+
+        # Check whether this customer purchased this product.
+        purchased = False
+
+        for row in self.read_order_records():
+            if (
+                row[1] == customer.username
+                and row[2] == product_id
+                and row[9] != "Cancelled"
+            ):
+                purchased = True
+                break
+
+        if not purchased:
+            print("You must purchase this product before reviewing it.")
+            return
+
+        # Check whether the customer already reviewed this product.
+        with open("reviews.csv", "r", newline="", encoding="utf-8") as file:
+            reader = csv.DictReader(file)
+
+            for row in reader:
+                if (
+                    row["product_id"] == product_id
+                    and row["username"].lower() == customer.username.lower()
+                ):
+                    print("You have already reviewed this product.")
+                    return
+
         rating = get_positive_integer("Rating (1-5): ")
+
         if rating is None or rating > 5:
             print("Rating must be between 1 and 5.")
             return
-        comment = clean_field(input("Write your review: "))
+
+        comment = input("Write your review: ").strip()
+
+        if not comment:
+            print("Review cannot be empty.")
+            return
+
         with open("reviews.csv", "a", newline="", encoding="utf-8") as file:
             writer = csv.writer(file)
-
             writer.writerow([
                 product.product_id,
                 customer.username,
                 rating,
                 comment
             ])
+
         print("Review saved successfully.")
+
 
     def view_reviews(self):
         """Show all reviews and the average rating for a chosen product."""
