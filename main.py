@@ -1111,10 +1111,15 @@ class Marketplace:
             print("Rating must be between 1 and 5.")
             return
         comment = clean_field(input("Write your review: "))
-        with open("reviews.txt", "a") as file:
-            file.write(
-                f"{product.product_id}|{customer.username}|{rating}|{comment}\n"
-            )
+        with open("reviews.csv", "a", newline="", encoding="utf-8") as file:
+            writer = csv.writer(file)
+
+            writer.writerow([
+                product.product_id,
+                customer.username,
+                rating,
+                comment
+            ])
         print("Review saved successfully.")
 
     def view_reviews(self):
@@ -1125,14 +1130,20 @@ class Marketplace:
             print("Product not found.")
             return
         reviews = []
-        with open("reviews.txt", "r") as file:
-            for line in file:
-                data = line.rstrip("\n").split("|")
-                if len(data) == 4 and data[0] == product.product_id:
+
+        with open("reviews.csv", "r", newline="", encoding="utf-8") as file:
+            reader = csv.DictReader(file)
+
+            for row in reader:
+                if row["product_id"] == product.product_id:
                     try:
-                        reviews.append((data[1], int(data[2]), data[3]))
-                    except ValueError:
-                        pass
+                        reviews.append((
+                            row["username"],
+                            int(row["rating"]),
+                            row["comment"]
+                        ))
+                    except (ValueError, KeyError):
+                        continue
         print("\n========== REVIEWS FOR", product.name.upper(), "==========")
         if not reviews:
             print("No reviews yet for this product.")
