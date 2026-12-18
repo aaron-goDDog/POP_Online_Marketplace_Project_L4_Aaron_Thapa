@@ -1168,54 +1168,6 @@ class Marketplace:
 
         print("Complaint marked as resolved." if found else "Complaint not found.")
 
-    def sales_report(self, seller_filter=None):
-        """Calculate sales totals and display product, seller, and category summaries."""
-        product_sales = {}
-        seller_sales = {}
-        category_sales = {}
-        total_revenue = 0
-        total_items = 0
-        for row in self.read_order_records():
-            if row[9] == "Cancelled":
-                continue
-            seller_name = row[5]
-            if seller_filter is not None and seller_name != seller_filter:
-                continue
-            try:
-                amount = float(row[8])
-            except ValueError:
-                continue
-            product_sales[row[3]] = product_sales.get(row[3], 0) + amount
-            seller_sales[seller_name] = seller_sales.get(seller_name, 0) + amount
-            category_sales[row[4]] = category_sales.get(row[4], 0) + amount
-            total_revenue += amount
-            total_items += 1
-
-        # Printed once, after all records are totalled
-        print("\n========== SALES ANALYTICS ==========")
-        print("Total revenue: Rs.", format(total_revenue, ".2f"))
-        print("Order line items:", total_items)
-        print("\nSALES BY PRODUCT")
-        self.display_chart(product_sales)
-        print("\nSALES BY SELLER")
-        self.display_chart(seller_sales)
-        print("\nSALES BY CATEGORY")
-        self.display_chart(category_sales)
-
-    
-    def display_chart(self, data):
-        """Display a sorted and proportionally scaled terminal bar chart."""
-
-        if not data:
-            print("No sales available.")
-            return
-
-        maximum = max(data.values())
-
-        if maximum <= 0:
-            print("No positive sales available.")
-            return
-
         # Display the highest-selling entries first.
         sorted_data = sorted(
             data.items(),
