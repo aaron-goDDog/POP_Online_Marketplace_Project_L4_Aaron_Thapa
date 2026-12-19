@@ -47,8 +47,9 @@ def get_positive_float(prompt):
 
 
 class Marketplace:
+    """Main service that manages users, products, carts, reviews and complaints."""
     def __init__(self):
-        """ Store the account details shared by all user roles."""
+        """Load all saved data from the CSV files and create the order and report services."""
         self.users = []
         self.products = []
         self.categories = set()

@@ -1,6 +1,7 @@
 class OrderItem:
+    """One purchased product, with its price saved at the time of purchase."""
     def __init__(self, product, quantity):
-        """Create the object and initialize its required data."""
+        """Create an order for a customer by copying every item from their cart."""
         self.product_id = product.product_id
         self.product_name = product.name
         self.category = product.category
@@ -14,6 +15,7 @@ class OrderItem:
 
 
 class Order:
+    """A completed purchase made up of one or more OrderItem objects."""
     def __init__(self, order_id, customer, cart):
         """ Storing the account details shared by all user roles."""
         self.order_id = order_id

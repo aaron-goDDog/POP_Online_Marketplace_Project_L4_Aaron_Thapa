@@ -1,5 +1,6 @@
 
 class CardPayment:
+    """Payment method that records a card payment."""
     def pay(self, amount):
         """Record a card payment."""
         print(f"Card payment recorded: Rs.{amount:.2f}")
@@ -7,6 +8,7 @@ class CardPayment:
 
 
 class CashPayment:
+    """Payment method that records a cash payment."""
     def pay(self, amount):
         """Record a cash payment."""
         print(f"Cash payment recorded: Rs.{amount:.2f}")

@@ -1,6 +1,7 @@
 class Cart:
+    """A customer's shopping cart holding a list of CartItem objects."""
     def __init__(self, customer):
-        """ Store the account details shared by all user roles."""
+        """Create an empty cart that belongs to one customer."""
         self.customer = customer
         self.items = []
 
@@ -34,6 +35,7 @@ class Cart:
         return total
 
     def display(self):
+        """Print every cart line and the cart total."""
         print("\n========== SHOPPING CART ==========")
         if not self.items:
             print("Your cart is empty.")
@@ -47,9 +49,12 @@ class Cart:
         print("Total: Rs.", format(self.calculate_total(), ".2f"))
 
 class CartItem:
+    """One product and its quantity inside a cart."""
     def __init__(self, product, quantity):
+        """Store the product and how many of it are in the cart."""
         self.product = product
         self.quantity = quantity
 
     def subtotal(self):
+        """Return the price multiplied by the quantity for this line."""
         return self.product.price * self.quantity

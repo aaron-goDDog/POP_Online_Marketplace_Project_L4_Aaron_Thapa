@@ -1,7 +1,8 @@
 class Product:
+    """A product for sale, owned by a seller, with private stock."""
     def __init__(self, product_id, name, category, price, stock,
                  seller, description="No description provided."):
-        """ Storing the account details shared by all user roles."""
+        """Store the product details and keep the stock level private."""
         self.product_id = product_id
         self.name = name
         self.category = category
@@ -11,7 +12,7 @@ class Product:
         self.__stock = stock                 #Used Encapsulation
 
     def get_stock(self):
-        """ ing stock through a method instead of allowing other classes to edit the attribute."""
+        """Return the current stock through a method instead of letting other classes edit the attribute."""
         return self.__stock
 
     def reduce_stock(self, quantity):

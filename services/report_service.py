@@ -1,7 +1,9 @@
 
 class ReportService:
+    """Calculates and displays sales reports."""
 
     def __init__(self, marketplace):
+        """Keep a reference to the marketplace so reports can read its order data."""
         self.marketplace = marketplace
 
     # ==================================================

@@ -1,4 +1,5 @@
 class User:
+    """Base class for all accounts in the marketplace."""
     def __init__(self, user_id, username, password, status="approved"): 
         """Created constructor for User class to store account details shared by all users"""
 
@@ -12,6 +13,7 @@ class User:
         print("General user dashboard")
 
 class Seller(User):
+    """A seller who can manage products once approved by an admin."""
     def dashboard(self):
         """Display the seller dashboard menu."""
         print("")
@@ -38,6 +40,7 @@ class Seller(User):
         print("+----------------------------------------------+")
 
 class Customer(User):
+    """A customer who can browse, buy, review and complain."""
     def dashboard(self):
         """ Using Inheritance and run time polymorphism same as seller class."""
         print("")
@@ -56,6 +59,7 @@ class Customer(User):
         print("+--------------------------------------------+")
 
 class Admin(User):
+    """An administrator who manages users, products, orders and complaints."""
     def dashboard(self):
         """Display the admin dashboard menu."""
         print("")
