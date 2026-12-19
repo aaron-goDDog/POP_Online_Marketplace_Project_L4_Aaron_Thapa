@@ -118,15 +118,21 @@ class ReportService:
     # ==================================================
 
     def display_chart(self, data):
-        """Generate a simple text-based sales bar chart."""
+        """Generate a proportional text-based sales bar chart."""
 
         if not data:
             print("No sales available.")
             return
 
+        # Find the highest revenue.
+        max_amount = max(data.values())
+
         for name, amount in data.items():
 
-            bars = "#" * min(int(amount / 100), 50)
+            # Scale bars proportionally, with a maximum of 50 hashes.
+            bar_length = int((amount / max_amount) * 50)
+
+            bars = "#" * bar_length
 
             print(
                 f"{name:20} "

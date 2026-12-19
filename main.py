@@ -151,12 +151,28 @@ def main():
     marketplace = Marketplace()
 
     while True:
-        print("\n========== PURANO DUKAN ==========")
-        print("1. Log In")
-        print("2. Sign Up")
-        print("3. Exit")
+        print("")
+        print("       PURANO DUKAN ")
+        print("*------------------------*")
+        print("| SIGN IN                |")
+        print("|                        |")
+        print("|    *==============*    |")
+        print("|    |  1. Log In   |    |")
+        print("|    *==============*    |")
+        print("|                        |")
+        print("|    *==============*    |")
+        print("|    |  2. Sign Up  |    |")
+        print("|    *==============*    |")
+        print("|                        |")
+        print("|    *==============*    |")
+        print("|    |  3.  Exit    |    |")
+        print("|    *==============*    |")
+        print("|                        |")
+        print("|                        |")
+        print("*------------------------*")
 
-        choice = input("Choose an option: ").strip()
+
+        choice = input("  |Choose an option:| ").strip()
 
         if choice == "1":
             user = marketplace.login()

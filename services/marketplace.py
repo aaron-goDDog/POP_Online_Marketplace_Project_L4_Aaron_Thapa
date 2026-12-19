@@ -190,11 +190,18 @@ class Marketplace:
         return "U" + str(highest + 1)
 
     def register(self):
-        """ Validate the new account details, assign a role, then persist the new user."""
-        print("\n========== REGISTRATION ==========")
-        print("1. Customer account")
-        print("2. Seller account (requires admin approval)")
-        choice = input("Choose account type: ").strip()
+        """ Validate the new account details, assign a role, then persist the new user."""          
+        print("")
+        print("*=============== REGISTRATION ==================*")
+        print("|                                               |")
+        print("|  1. Customer account                          |")
+        print("|  2. Seller account (requires admin approval)  |")
+        print("|                                               |")
+        print("*===============================================*")
+        print("")
+
+        choice = input("        Choose account type: ").strip()
+        print("")
         if choice not in ("1", "2"):
             print("Invalid account type.")
             return
@@ -241,10 +248,10 @@ class Marketplace:
 
     def login(self):
         """Allow up to MAX_LOGIN_ATTEMPTS tries, then return to the main menu."""
-        print("\n========== LOGIN ==========")
+        print("\n+=========| LOGIN |=========+")
         for attempt in range(1, MAX_LOGIN_ATTEMPTS + 1):
-            username = input("Username: ").strip()
-            password = input("Password: ").strip()
+            username = input("| Username: ").strip()
+            password = input("| Password: ").strip()
             for user in self.users:
                 if user.username == username and user.password == password:
                     # A suspended account must not be able to enter any dashboard.
