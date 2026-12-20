@@ -188,7 +188,7 @@ class Marketplace:
                 highest = max(highest, int(user.user_id[1:]))
             except ValueError:
                 pass
-        return "U" + str(highest + 1)
+        return "U" + str(highest + 1).zfill(3)
 
     def register(self):
         """ Validate the new account details, assign a role, then persist the new user."""          

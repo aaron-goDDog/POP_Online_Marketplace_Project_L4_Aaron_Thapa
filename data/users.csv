@@ -2,4 +2,4 @@ user_id,username,password,role,status
 U001,AdminA,admin123,admin,approved
 U002,SellerA,seller123,seller,approved
 U003,CustomerA,customer123,customer,approved
-U4,Zandra,admin2,admin,approved
+U004,Test1,pass1,customer,approved

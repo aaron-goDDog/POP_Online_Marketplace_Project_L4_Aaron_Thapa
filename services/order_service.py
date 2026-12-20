@@ -10,7 +10,6 @@ class OrderService:
     """Handles purchasing and cancelling orders."""
 
     def __init__(self, marketplace):
-        def __init__(self, marketplace):
         """Keep a reference to the marketplace so the service can use its data."""
         self.marketplace = marketplace
 

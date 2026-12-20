@@ -17,7 +17,6 @@ class OrderItem:
 class Order:
     """A completed purchase made up of one or more OrderItem objects."""
     def __init__(self, order_id, customer, cart):
-        """ Storing the account details shared by all user roles."""
         self.order_id = order_id
         self.customer = customer
         self.status = "Placed"

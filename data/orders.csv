@@ -1,5 +1,1 @@
 order_id,customer_username,product_id,product_name,category,seller_name,quantity,price,subtotal,status
-ORD1,CustomerA,P001,Keyboard,Electronics,SellerA,5,2500.0,12500.0,Cancelled
-ORD2,CustomerA,P003,Notebook,Stationery,SellerA,30,200.0,6000.0,Placed
-ORD2,CustomerA,P002,Mouse,Electronics,SellerA,2,1200.0,2400.0,Placed
-ORD2,CustomerA,P001,Keyboard,Electronics,SellerA,3,2500.0,7500.0,Placed
