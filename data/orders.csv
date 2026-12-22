@@ -1,1 +1,7 @@
 order_id,customer_username,product_id,product_name,category,seller_name,quantity,price,subtotal,status
+ORD1,CustomerA,P001,Keyboard,Electronics,SellerA,1,2500,2500,Cancelled
+ORD2,CustomerA,P001,Keyboard,Electronics,SellerA,1,2500,2500,Cancelled
+ORD2,CustomerA,P002,Mouse,Electronics,SellerA,2,1200,2400,Cancelled
+ORD4,CustomerA,P003,Notebook,Stationery,SellerA,1,200,200,Cancelled
+ORD5,CustomerA,P001,Keyboard,Electronics,SellerA,1,2500.0,2500.0,Completed
+ORD6,CustomerA,P001,Keyboard,Electronics,SellerA,4,2500.0,10000.0,Completed

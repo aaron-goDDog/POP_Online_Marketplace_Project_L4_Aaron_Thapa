@@ -1099,6 +1099,10 @@ class Marketplace:
             print("Invalid choice.")
             return
         old_status = grouped[order_id][0][9]
+
+        if old_status == "Completed":
+            print("A completed order cannot be updated or cancelled.")
+            return
         if status == "Cancelled" and old_status != "Cancelled":
             for row in grouped[order_id]:
                 product = self.find_product(row[2])
