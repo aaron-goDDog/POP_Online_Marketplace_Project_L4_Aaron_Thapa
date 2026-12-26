@@ -1,7 +1,0 @@
-user_id,username,password,role,status
-U001,AdminA,admin123,admin,approved
-U002,SellerA,seller123,seller,approved
-U003,CustomerA,customer123,customer,approved
-U004,Test1,pass1,seller,suspended
-U005,Seller2,sell2,seller,approved
-U006,U00x,ux,admin,approved
