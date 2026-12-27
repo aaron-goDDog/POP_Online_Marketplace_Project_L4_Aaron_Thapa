@@ -47,14 +47,21 @@ def get_positive_float(prompt):
         return None
 
 
-class Marketplace:
-    """Main service that manages users, products, carts, reviews and complaints."""
-    def __init__(self):
-        """Load all saved data from the CSV files and create the order and report services."""
-        self.users = []
-        self.products = []
-        self.categories = set()
-        self.carts = {}       #username -> Cart
+class MarketplaceBase(ABC):
+    """Abstract base class: the contract that every marketplace must follow.
+
+    It cannot be instantiated directly. A subclass must provide every method
+    marked @abstractmethod, otherwise Python raises a TypeError when the
+    subclass is created. The base class itself supplies start_up(), which
+    fixes the order of the start-up steps (the template method pattern).
+    """
+
+    def start_up(self):
+        """Run the start-up steps in the order the program needs.
+
+        The order matters: products need the sellers to be loaded first, and
+        carts need both the users and the products.
+        """
         self.create_files()
         self.load_users()
         self.create_default_users()
@@ -64,7 +71,75 @@ class Marketplace:
         self.create_default_products()
         self.load_carts()
 
-        # Connect the separate order and reporting services.
+    # ---------- start-up steps: each subclass decides how data is stored ----------
+
+    @abstractmethod
+    def create_files(self):
+        """Prepare the storage that the marketplace needs."""
+
+    @abstractmethod
+    def load_users(self):
+        """Load the saved users."""
+
+    @abstractmethod
+    def create_default_users(self):
+        """Create the starter accounts when there are no users."""
+
+    @abstractmethod
+    def load_categories(self):
+        """Load the saved categories."""
+
+    @abstractmethod
+    def load_products(self):
+        """Load the saved products."""
+
+    @abstractmethod
+    def create_default_categories(self):
+        """Create the starter categories when there are none."""
+
+    @abstractmethod
+    def create_default_products(self):
+        """Create the starter products when there are none."""
+
+    @abstractmethod
+    def load_carts(self):
+        """Load the saved carts."""
+
+    # ---------- main operations that the menus rely on ----------
+
+    @abstractmethod
+    def register(self):
+        """Create a new customer or seller account."""
+
+    @abstractmethod
+    def login(self):
+        """Return the logged-in user, or None if login fails."""
+
+    @abstractmethod
+    def purchase(self, customer, cart):
+        """Check out the customer's cart."""
+
+    @abstractmethod
+    def cancel_order(self, customer):
+        """Cancel one of the customer's orders."""
+
+    @abstractmethod
+    def sales_report(self, seller_filter=None):
+        """Show the sales report, optionally for one seller."""
+
+class Marketplace(MarketplaceBase):
+    """Main service that manages users, products, carts, reviews and complaints."""
+    def __init__(self):
+        """Load all saved data from the CSV files and create the order and report services."""
+        self.users = []
+        self.products = []
+        self.categories = set()
+        self.carts = {}       #username -> Cart
+
+        # The order of these steps is defined once in MarketplaceBase.start_up().
+        self.start_up()
+
+        # Connect the separate order and report services.
         self.order_service = OrderService(self)
         self.report_service = ReportService(self)
 
