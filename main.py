@@ -80,6 +80,9 @@ def customer_menu(marketplace, customer):
         elif choice == "8":
             marketplace.view_reviews()
 
+        elif choice == "9":
+            marketplace.change_own_password(customer)
+
         elif choice == "0":
             marketplace.save_carts()
             break
@@ -112,6 +115,8 @@ def seller_menu(marketplace, seller):
             marketplace.seller_orders(seller)
         elif choice == "7":
             marketplace.sales_report(seller.username)
+        elif choice == "8":
+            marketplace.change_own_password(seller)
         elif choice == "0":
             break
         else:
@@ -140,6 +145,10 @@ def admin_menu(marketplace, admin):
             marketplace.sales_report()
         elif choice == "8":
             marketplace.create_admin()
+        elif choice == "9":
+            marketplace.change_own_password(admin)
+        elif choice == "10":
+            marketplace.manage_password_requests(admin)
         elif choice == "0":
             break
         else:
@@ -165,12 +174,14 @@ def main():
         print("|    *==============*    |")
         print("|                        |")
         print("|    *==============*    |")
-        print("|    |  3.  Exit    |    |")
+        print("|    | 3. Forgot PW |    |")
         print("|    *==============*    |")
         print("|                        |")
+        print("|    *==============*    |")
+        print("|    |  4.  Exit    |    |")
+        print("|    *==============*    |")
         print("|                        |")
         print("*------------------------*")
-
 
         choice = input("  |Choose an option:| ").strip()
 
@@ -191,6 +202,9 @@ def main():
             marketplace.register()
 
         elif choice == "3":
+            marketplace.submit_password_reset_request()
+
+        elif choice == "4":
             marketplace.save_carts()
             print("Thank you for using Purano Dukaan Marketplace!")
             break

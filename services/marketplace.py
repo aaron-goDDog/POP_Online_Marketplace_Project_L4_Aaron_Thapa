@@ -1,6 +1,8 @@
+from abc import ABC, abstractmethod
 import csv
 import math
 import os
+
 
 from models.user import User, Customer, Seller, Admin
 from models.product import Product
@@ -8,10 +10,9 @@ from models.cart import Cart, CartItem
 
 from services.order_service import OrderService
 from services.report_service import ReportService
+from services.auth import hash_password, verify_password, is_hashed
 from storage.csv_storage import write_csv_safely, get_data_path
 
-
-USER_ROLES = ("customer", "seller", "admin")
 MAX_LOGIN_ATTEMPTS = 3
 
 
@@ -98,6 +99,9 @@ class Marketplace:
             "complaints.csv": [
                 "complaint_id", "username", "subject",
                 "message", "status"
+            ],
+            "password_requests.csv": [
+                "request_id", "username", "status"
             ]
         }
 
@@ -112,7 +116,12 @@ class Marketplace:
                     writer.writerow(headers)
 
     def load_users(self):
-        """Load user records and rebuild the correct user subclass."""
+        """Load user records and rebuild the correct user subclass.
+
+        Legacy plaintext passwords are hashed on the fly; a flag is set so
+        the migration can be saved back to disk once loading finishes.
+        """
+        self._users_need_rehash_save = False
 
         with open(get_data_path("users.csv"), "r", newline="", encoding="utf-8") as file:
             reader = csv.DictReader(file)
@@ -134,11 +143,18 @@ class Marketplace:
                     else:
                         continue
 
+                    # Migrate legacy plaintext passwords to PBKDF2.
+                    if not is_hashed(password):
+                        user.password = hash_password(password)
+                        self._users_need_rehash_save = True
+
                     self.users.append(user)
 
                 except (KeyError, TypeError):
                     print("Invalid user record skipped.")
 
+        if self._users_need_rehash_save:
+            self.save_users()
 
 
     def save_users(self):
@@ -173,9 +189,9 @@ class Marketplace:
         """ Seed sample accounts only on a fresh installation; existing accounts are left untouched."""
         if self.users:
             return
-        admin = Admin("U001", "AdminA", "admin123")
-        seller = Seller("U002", "SellerA", "seller123", "approved")
-        customer = Customer("U003", "CustomerA", "customer123")
+        admin = Admin("U001", "AdminA", hash_password("admin123"))
+        seller = Seller("U002", "SellerA", hash_password("seller123"), "approved")
+        customer = Customer("U003", "CustomerA", hash_password("customer123"))
         self.users.extend([admin, seller, customer])
         self.save_users()
         print("\nDefault demonstration accounts created.")
@@ -220,10 +236,10 @@ class Marketplace:
 
         user_id = self.generate_user_id()
         if choice == "1":
-            user = Customer(user_id, username, password)
+            user = Customer(user_id, username, hash_password(password))
             role = "customer"
         else:
-            user = Seller(user_id, username, password, "pending")
+            user = Seller(user_id, username, hash_password(password), "pending")
             role = "seller"
         self.users.append(user)
         self.save_users()
@@ -242,10 +258,134 @@ class Marketplace:
         if any(user.username == username for user in self.users):
             print("Username already exists.")
             return
-        admin = Admin(self.generate_user_id(), username, password)
+        admin = Admin(self.generate_user_id(), username, hash_password(password))
         self.users.append(admin)
         self.save_users()
         print("New admin created successfully. Admin ID:", admin.user_id)
+
+    def change_own_password(self, user):
+        """Logged-in user changes their own password after proving the old one."""
+        print("\n========== CHANGE PASSWORD ==========")
+        old = input("Current password: ").strip()
+        if not verify_password(old, user.password):
+            print("Current password is incorrect.")
+            return
+
+        new = input("New password: ").strip()
+        confirm = input("Confirm new password: ").strip()
+        if not new or len(new) < 6:
+            print("New password must be at least 6 characters.")
+            return
+        if new != confirm:
+            print("Passwords do not match.")
+            return
+        if new == old:
+            print("New password must differ from the current one.")
+            return
+
+        user.password = hash_password(new)
+        self.save_users()
+        print("Password updated successfully.")
+
+    def submit_password_reset_request(self):
+        """Anyone at the login screen can ask an admin to reset their password."""
+        print("\n========== REQUEST PASSWORD RESET ==========")
+        username = input("Your username: ").strip()
+        if not username:
+            print("Username cannot be empty.")
+            return
+
+        target = next(
+            (u for u in self.users if u.username.lower() == username.lower()),
+            None,
+        )
+        if target is None:
+            print("No account with that username.")
+            return
+
+        if isinstance(target, Admin):
+            print("Admin passwords cannot be reset here. Ask another admin.")
+            return
+
+        # Reject duplicate pending requests for the same user.
+        for row in self.read_password_requests():
+            if row["username"].lower() == target.username.lower() \
+                    and row["status"] == "Pending":
+                print("A reset request for this account is already pending.")
+                return
+
+        request_id = "R" + str(self.count_password_requests() + 1).zfill(3)
+        with open(get_data_path("password_requests.csv"), "a", newline="", encoding="utf-8") as file:
+            writer = csv.writer(file)
+            writer.writerow([request_id, target.username, "Pending"])
+
+        print("Reset request submitted. Reference:", request_id)
+        print("An administrator will set a temporary password for you.")
+
+    def read_password_requests(self):
+        """Return all password reset request rows as dicts."""
+        with open(get_data_path("password_requests.csv"), "r", newline="", encoding="utf-8") as file:
+            return list(csv.DictReader(file))
+
+    def count_password_requests(self):
+        """Count saved password reset requests."""
+        return len(self.read_password_requests())
+
+    def manage_password_requests(self, admin):
+        """Admin views pending reset requests and assigns a temporary password."""
+        if not isinstance(admin, Admin):
+            print("Only administrators can manage password requests.")
+            return
+
+        rows = self.read_password_requests()
+        pending = [r for r in rows if r["status"] == "Pending"]
+
+        print("\n========== PASSWORD RESET REQUESTS ==========")
+        if not pending:
+            print("No pending requests.")
+            return
+
+        for row in pending:
+            print(row["request_id"], "|", row["username"], "|", row["status"])
+
+        request_id = input("\nRequest ID to resolve (Enter to return): ").strip()
+        if not request_id:
+            return
+
+        selected = next((r for r in pending if r["request_id"] == request_id), None)
+        if selected is None:
+            print("Pending request not found.")
+            return
+
+        target = next(
+            (u for u in self.users if u.username.lower() == selected["username"].lower()),
+            None,
+        )
+        if target is None:
+            print("The user account no longer exists. Marking request rejected.")
+            selected["status"] = "Rejected"
+            self.save_password_requests(rows)
+            return
+
+        temp_password = input("Temporary password to assign (min 6 chars): ").strip()
+        if len(temp_password) < 6:
+            print("Temporary password must be at least 6 characters.")
+            return
+
+        target.password = hash_password(temp_password)
+        self.save_users()
+
+        selected["status"] = "Resolved"
+        self.save_password_requests(rows)
+
+        print(f"Temporary password set for {target.username}.")
+        print("Tell the user to log in and immediately change their password.")
+
+    def save_password_requests(self, rows):
+        """Rewrite the password requests CSV safely."""
+        headers = ["request_id", "username", "status"]
+        data = [[r["request_id"], r["username"], r["status"]] for r in rows]
+        write_csv_safely("password_requests.csv", headers, data)
 
     def login(self):
         """Allow up to MAX_LOGIN_ATTEMPTS tries, then return to the main menu."""
@@ -254,7 +394,7 @@ class Marketplace:
             username = input("| Username: ").strip()
             password = input("| Password: ").strip()
             for user in self.users:
-                if user.username == username and user.password == password:
+                if user.username == username and verify_password(password, user.password):
                     # A suspended account must not be able to enter any dashboard.
                     if user.status == "suspended":
                         print("This account has been suspended. Please contact an admin.")

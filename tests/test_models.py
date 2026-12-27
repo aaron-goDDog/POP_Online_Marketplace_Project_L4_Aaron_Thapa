@@ -1,4 +1,5 @@
-"""Automated unit tests for the marketplace model classes and safe CSV writing.
+"""Automated unit tests for the marketplace model classes, safe CSV writing,
+and password hashing / reset flows.
 
 Run from the project folder with:
     python -m unittest discover -s tests -t . -v
@@ -17,6 +18,8 @@ from models.order import Order, OrderItem
 from models.payment import CardPayment, CashPayment, process_payment
 from models.product import Product
 from models.user import Admin, Customer, Seller
+from services.auth import hash_password, verify_password, is_hashed
+from services.marketplace import Marketplace
 from storage import csv_storage
 
 
@@ -202,6 +205,147 @@ class TestSafeCsvWriting(unittest.TestCase):
                 csv_storage.write_csv_safely("test.csv", ["a"], [["new"]])
         self.assertEqual(self.read_rows(), [["a"], ["original"]])
         self.assertEqual(os.listdir(self.folder.name), ["test.csv"])
+
+
+# ============================================================
+# NEW: PASSWORD HASHING TESTS
+# ============================================================
+
+class TestPasswordHashing(unittest.TestCase):
+    """PBKDF2 hashing: salted, non-plaintext, verifiable, legacy-compatible."""
+
+    def test_hash_is_not_plaintext_and_verifies(self):
+        hashed = hash_password("secret123")
+        self.assertTrue(is_hashed(hashed))
+        self.assertNotIn("secret123", hashed)
+        self.assertTrue(verify_password("secret123", hashed))
+        self.assertFalse(verify_password("wrong", hashed))
+
+    def test_verify_accepts_legacy_plaintext(self):
+        self.assertFalse(is_hashed("legacy"))
+        self.assertTrue(verify_password("legacy", "legacy"))
+        self.assertFalse(verify_password("wrong", "legacy"))
+
+    def test_hash_is_salted(self):
+        a = hash_password("same")
+        b = hash_password("same")
+        self.assertNotEqual(a, b)
+        self.assertTrue(verify_password("same", a))
+        self.assertTrue(verify_password("same", b))
+
+    def test_empty_password_rejected(self):
+        with self.assertRaises(ValueError):
+            hash_password("")
+
+    def test_malformed_hash_does_not_verify(self):
+        self.assertFalse(verify_password("x", "pbkdf2_sha256$bad$nothex$alsonothex"))
+
+
+# ============================================================
+# NEW: PASSWORD RESET FLOW TESTS (needs isolated DATA_DIR)
+# ============================================================
+
+class TestPasswordResetFlow(unittest.TestCase):
+    """End-to-end reset flow against a temp DATA_DIR."""
+
+    def setUp(self):
+        self.folder = tempfile.TemporaryDirectory()
+        patcher = mock.patch.object(csv_storage, "DATA_DIR", self.folder.name)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.addCleanup(self.folder.cleanup)
+
+        # Marketplace also calls get_data_path via csv_storage.DATA_DIR,
+        # but create_files uses a relative "data" path. Patch os.makedirs
+        # is NOT needed because our temp dir already exists; just confirm
+        # get_data_path picks up the patched DATA_DIR.
+        self.marketplace = Marketplace()
+
+        # Silence prints during the tests.
+        self._buf = io.StringIO()
+        self._ctx = contextlib.redirect_stdout(self._buf)
+        self._ctx.__enter__()
+        self.addCleanup(self._ctx.__exit__, None, None, None)
+
+    def _admin(self):
+        return next(u for u in self.marketplace.users if isinstance(u, Admin))
+
+    def _customer(self):
+        return next(u for u in self.marketplace.users if isinstance(u, Customer))
+
+    def test_seed_passwords_are_hashed(self):
+        for user in self.marketplace.users:
+            self.assertTrue(
+                is_hashed(user.password),
+                f"Seed password for {user.username} is not hashed",
+            )
+
+    def test_change_own_password_rejects_wrong_old(self):
+        customer = self._customer()
+        old_hash = customer.password
+        with mock.patch(
+            "builtins.input",
+            side_effect=["wrong", "abc123", "abc123"],
+        ):
+            self.marketplace.change_own_password(customer)
+        self.assertEqual(customer.password, old_hash)
+
+    def test_change_own_password_accepts_correct_old(self):
+        customer = self._customer()
+        with mock.patch(
+            "builtins.input",
+            side_effect=["customer123", "abc123", "abc123"],
+        ):
+            self.marketplace.change_own_password(customer)
+        self.assertTrue(verify_password("abc123", customer.password))
+        self.assertFalse(verify_password("customer123", customer.password))
+
+    def test_change_own_password_rejects_mismatch(self):
+        customer = self._customer()
+        old_hash = customer.password
+        with mock.patch(
+            "builtins.input",
+            side_effect=["customer123", "abc123", "different"],
+        ):
+            self.marketplace.change_own_password(customer)
+        self.assertEqual(customer.password, old_hash)
+
+    def test_reset_request_then_admin_resolves(self):
+        customer = self._customer()
+
+        # 1) Customer submits a reset request.
+        with mock.patch("builtins.input", side_effect=[customer.username]):
+            self.marketplace.submit_password_reset_request()
+
+        rows = self.marketplace.read_password_requests()
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["status"], "Pending")
+        self.assertEqual(rows[0]["username"], customer.username)
+
+        # 2) Admin resolves with a temp password.
+        admin = self._admin()
+        with mock.patch("builtins.input", side_effect=["R001", "temp456"]):
+            self.marketplace.manage_password_requests(admin)
+
+        self.assertTrue(verify_password("temp456", customer.password))
+        resolved = self.marketplace.read_password_requests()[0]
+        self.assertEqual(resolved["status"], "Resolved")
+
+    def test_duplicate_reset_request_is_rejected(self):
+        customer = self._customer()
+        with mock.patch("builtins.input", side_effect=[customer.username]):
+            self.marketplace.submit_password_reset_request()
+        with mock.patch("builtins.input", side_effect=[customer.username]):
+            self.marketplace.submit_password_reset_request()
+        rows = self.marketplace.read_password_requests()
+        self.assertEqual(len(rows), 1)
+
+    def test_admin_cannot_request_self_reset_via_public_flow(self):
+        admin = self._admin()
+        with mock.patch("builtins.input", side_effect=[admin.username]):
+            self.marketplace.submit_password_reset_request()
+        rows = self.marketplace.read_password_requests()
+        self.assertEqual(len(rows), 0)
 
 
 if __name__ == "__main__":

@@ -55,6 +55,7 @@ class Customer(User):
         print("| 6. Write a product review                  |")
         print("| 7. Submit a complaint                      |")
         print("| 8. View product reviews                    |")
+        print("| 9. Change password                         |")
         print("| 0. Logout                                  |")
         print("+--------------------------------------------+")
 
@@ -74,5 +75,7 @@ class Admin(User):
         print("| 6. View complaints                           |")
         print("| 7. View sales report                         |")
         print("| 8. Create new admin                          |")
+        print("| 9. Change my password                        |")
+        print("| 10. Manage password reset requests           |")
         print("| 0. Logout                                    |")
         print("+----------------------------------------------+")
