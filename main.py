@@ -1,18 +1,7 @@
 from models.user import Customer, Seller, Admin
-from services.marketplace import Marketplace
+from services.marketplace import Marketplace, get_positive_integer
 
 
-def get_positive_integer(prompt):
-    """Read a positive whole number from the user."""
-    try:
-        number = int(input(prompt))
-        if number <= 0:
-            print("Please enter a positive whole number.")
-            return None
-        return number
-    except ValueError:
-        print("Please enter a valid whole number.")
-        return None
 
 
 def customer_menu(marketplace, customer):

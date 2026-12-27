@@ -221,17 +221,16 @@ class TestPasswordHashing(unittest.TestCase):
         self.assertTrue(verify_password("secret123", hashed))
         self.assertFalse(verify_password("wrong", hashed))
 
-    def test_verify_accepts_legacy_plaintext(self):
-        self.assertFalse(is_hashed("legacy"))
-        self.assertTrue(verify_password("legacy", "legacy"))
-        self.assertFalse(verify_password("wrong", "legacy"))
+    def test_verify_rejects_legacy_plaintext(self):
+        from services.auth import verify_password
+        self.assertFalse(verify_password("legacy", "legacy"))
 
     def test_hash_is_salted(self):
-        a = hash_password("same")
-        b = hash_password("same")
+        a = hash_password("samesix")
+        b = hash_password("samesix")
         self.assertNotEqual(a, b)
-        self.assertTrue(verify_password("same", a))
-        self.assertTrue(verify_password("same", b))
+        self.assertTrue(verify_password("samesix", a))
+        self.assertTrue(verify_password("samesix", b))
 
     def test_empty_password_rejected(self):
         with self.assertRaises(ValueError):
@@ -239,6 +238,14 @@ class TestPasswordHashing(unittest.TestCase):
 
     def test_malformed_hash_does_not_verify(self):
         self.assertFalse(verify_password("x", "pbkdf2_sha256$bad$nothex$alsonothex"))
+    
+    def test_short_password_rejected_by_validator(self):
+        from services.auth import validate_password_strength
+        with self.assertRaises(ValueError):
+            validate_password_strength("abc")
+        with self.assertRaises(ValueError):
+            validate_password_strength("")
+        validate_password_strength("sixsix")
 
 
 # ============================================================
@@ -313,7 +320,6 @@ class TestPasswordResetFlow(unittest.TestCase):
     def test_reset_request_then_admin_resolves(self):
         customer = self._customer()
 
-        # 1) Customer submits a reset request.
         with mock.patch("builtins.input", side_effect=[customer.username]):
             self.marketplace.submit_password_reset_request()
 
@@ -322,12 +328,12 @@ class TestPasswordResetFlow(unittest.TestCase):
         self.assertEqual(rows[0]["status"], "Pending")
         self.assertEqual(rows[0]["username"], customer.username)
 
-        # 2) Admin resolves with a temp password.
         admin = self._admin()
-        with mock.patch("builtins.input", side_effect=["R001", "temp456"]):
+        with mock.patch("builtins.input", side_effect=["R001", "y", "temp456"]):
             self.marketplace.manage_password_requests(admin)
 
         self.assertTrue(verify_password("temp456", customer.password))
+        self.assertTrue(customer.must_change_password)
         resolved = self.marketplace.read_password_requests()[0]
         self.assertEqual(resolved["status"], "Resolved")
 
@@ -346,6 +352,46 @@ class TestPasswordResetFlow(unittest.TestCase):
             self.marketplace.submit_password_reset_request()
         rows = self.marketplace.read_password_requests()
         self.assertEqual(len(rows), 0)
+
+    def test_generic_message_for_unknown_username(self):
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            with mock.patch("builtins.input", side_effect=["no_such_user"]):
+                self.marketplace.submit_password_reset_request()
+        output = buf.getvalue()
+        self.assertIn("If an account", output)
+        self.assertNotIn("No account", output)
+        self.assertNotIn("not found", output)
+
+    def test_reset_request_requires_identity_confirmation(self):
+        customer = self._customer()
+        with mock.patch("builtins.input", side_effect=[customer.username]):
+            self.marketplace.submit_password_reset_request()
+
+        admin = self._admin()
+        with mock.patch("builtins.input", side_effect=["R001", "n"]):
+            self.marketplace.manage_password_requests(admin)
+
+        self.assertEqual(
+            self.marketplace.read_password_requests()[0]["status"], "Pending"
+        )
+
+    def test_reset_marks_must_change_and_login_forces_change(self):
+        customer = self._customer()
+        with mock.patch("builtins.input", side_effect=[customer.username]):
+            self.marketplace.submit_password_reset_request()
+
+        admin = self._admin()
+        with mock.patch("builtins.input", side_effect=["R001", "y", "temp456"]):
+            self.marketplace.manage_password_requests(admin)
+
+        self.assertTrue(customer.must_change_password)
+
+        with mock.patch("builtins.input", side_effect=["temp456", "newpass1", "newpass1"]):
+            self.marketplace.change_own_password(customer)
+
+        self.assertFalse(customer.must_change_password)
+        self.assertTrue(verify_password("newpass1", customer.password))
 
 
 if __name__ == "__main__":

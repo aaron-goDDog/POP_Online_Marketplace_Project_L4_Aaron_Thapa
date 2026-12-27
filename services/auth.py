@@ -1,26 +1,24 @@
-"""Password hashing and verification utilities.
-
-Stored format:
-    pbkdf2_sha256$<iterations>$<salt_hex>$<hash_hex>
-
-The algorithm and iteration count are embedded in the string so the
-scheme can be upgraded later without a data migration.
-"""
-
 import hashlib
 import hmac
-import os
 import secrets
 
 ALGORITHM = "pbkdf2_sha256"
-ITERATIONS = 260_000          # OWASP 2023 guidance for PBKDF2-HMAC-SHA256
+ITERATIONS = 260_000
 SALT_BYTES = 16
+MIN_PASSWORD_LENGTH = 6
+
+
+def validate_password_strength(password: str) -> None:
+    if not isinstance(password, str) or not password:
+        raise ValueError("Password cannot be empty.")
+    if len(password) < MIN_PASSWORD_LENGTH:
+        raise ValueError(
+            f"Password must be at least {MIN_PASSWORD_LENGTH} characters."
+        )
 
 
 def hash_password(password: str) -> str:
-    """Return a salted, iterated hash string for the given plaintext password."""
-    if not isinstance(password, str) or not password:
-        raise ValueError("Password must be a non-empty string.")
+    validate_password_strength(password)
     salt = secrets.token_bytes(SALT_BYTES)
     digest = hashlib.pbkdf2_hmac(
         "sha256", password.encode("utf-8"), salt, ITERATIONS
@@ -29,17 +27,8 @@ def hash_password(password: str) -> str:
 
 
 def verify_password(password: str, stored: str) -> bool:
-    """Constant-time check that `password` matches the stored hash string.
-
-    Also accepts a legacy plaintext value so existing CSV rows keep working;
-    callers should re-hash and re-save those rows (see is_hashed()).
-    """
-    if stored is None:
+    if stored is None or not is_hashed(stored):
         return False
-    if not is_hashed(stored):
-        # Legacy plaintext row: fall back to a constant-time compare.
-        return hmac.compare_digest(str(password), str(stored))
-
     try:
         algorithm, iterations_text, salt_hex, digest_hex = stored.split("$")
         if algorithm != ALGORITHM:
@@ -49,7 +38,6 @@ def verify_password(password: str, stored: str) -> bool:
         expected = bytes.fromhex(digest_hex)
     except (ValueError, AttributeError):
         return False
-
     actual = hashlib.pbkdf2_hmac(
         "sha256", str(password).encode("utf-8"), salt, iterations
     )
@@ -57,6 +45,16 @@ def verify_password(password: str, stored: str) -> bool:
 
 
 def is_hashed(stored: str) -> bool:
-    """True when `stored` already looks like one of our hash strings."""
-    return isinstance(stored, str) and stored.count("$") == 3 and \
-        stored.startswith(ALGORITHM + "$")
+    return (
+        isinstance(stored, str)
+        and stored.count("$") == 3
+        and stored.startswith(ALGORITHM + "$")
+    )
+
+
+def migrate_if_plaintext(stored: str):
+    if not isinstance(stored, str) or not stored:
+        return stored, False
+    if is_hashed(stored):
+        return stored, False
+    return hash_password(stored), True

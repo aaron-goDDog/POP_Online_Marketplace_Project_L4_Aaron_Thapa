@@ -3,14 +3,16 @@ import csv
 import math
 import os
 
-
-from models.user import User, Customer, Seller, Admin
+from models.user import Customer, Seller, Admin
 from models.product import Product
 from models.cart import Cart, CartItem
 
 from services.order_service import OrderService
 from services.report_service import ReportService
-from services.auth import hash_password, verify_password, is_hashed
+from services.auth import (
+    hash_password, verify_password, is_hashed,
+    validate_password_strength, migrate_if_plaintext
+)
 from storage.csv_storage import write_csv_safely, get_data_path
 
 MAX_LOGIN_ATTEMPTS = 3
@@ -151,7 +153,7 @@ class Marketplace(MarketplaceBase):
 
         file_headers = {
             "users.csv": [
-                "user_id", "username", "password", "role", "status"
+                "user_id", "username", "password", "role", "status"", must_change_password"
             ],
             "products.csv": [
                 "product_id", "name", "category", "price",
@@ -191,11 +193,7 @@ class Marketplace(MarketplaceBase):
                     writer.writerow(headers)
 
     def load_users(self):
-        """Load user records and rebuild the correct user subclass.
-
-        Legacy plaintext passwords are hashed on the fly; a flag is set so
-        the migration can be saved back to disk once loading finishes.
-        """
+        """Load user records and rebuild the correct user subclass."""
         self._users_need_rehash_save = False
 
         with open(get_data_path("users.csv"), "r", newline="", encoding="utf-8") as file:
@@ -208,19 +206,20 @@ class Marketplace(MarketplaceBase):
                     password = row["password"]
                     role = row["role"]
                     status = row["status"]
+                    must_change = row.get("must_change_password", "False") == "True"
 
                     if role == "customer":
-                        user = Customer(user_id, username, password, status)
+                        user = Customer(user_id, username, password, status, must_change)
                     elif role == "seller":
-                        user = Seller(user_id, username, password, status)
+                        user = Seller(user_id, username, password, status, must_change)
                     elif role == "admin":
-                        user = Admin(user_id, username, password, status)
+                        user = Admin(user_id, username, password, status, must_change)
                     else:
                         continue
 
-                    # Migrate legacy plaintext passwords to PBKDF2.
-                    if not is_hashed(password):
-                        user.password = hash_password(password)
+                    migrated_value, did_migrate = migrate_if_plaintext(password)
+                    if did_migrate:
+                        user.password = migrated_value
                         self._users_need_rehash_save = True
 
                     self.users.append(user)
@@ -234,12 +233,11 @@ class Marketplace(MarketplaceBase):
 
     def save_users(self):
         """Save all user objects as CSV records."""
-
         with open(get_data_path("users.csv"), "w", newline="", encoding="utf-8") as file:
             headers = [
-                "user_id", "username", "password", "role", "status"
+                "user_id", "username", "password", "role", "status",
+                "must_change_password"
             ]
-
             writer = csv.DictWriter(file, fieldnames=headers)
             writer.writeheader()
 
@@ -256,7 +254,8 @@ class Marketplace(MarketplaceBase):
                     "username": user.username,
                     "password": user.password,
                     "role": role,
-                    "status": user.status
+                    "status": user.status,
+                    "must_change_password": str(user.must_change_password)
                 })
 
 
@@ -299,9 +298,15 @@ class Marketplace(MarketplaceBase):
             return
         username = clean_field(input("Choose username: "))
         password = clean_field(input("Choose password: "))
-        if not username or not password:
-            print("Username and password cannot be empty.")
+        if not username:
+            print("Username cannot be empty.")
             return
+        try:
+            validate_password_strength(password)
+        except ValueError as error:
+            print("Password error:", error)
+            return
+            
         if any(
             user.username.lower() == username.lower()
             for user in self.users
@@ -327,9 +332,15 @@ class Marketplace(MarketplaceBase):
         print("\n========== CREATE NEW ADMIN ==========")
         username = clean_field(input("Admin username: "))
         password = clean_field(input("Admin password: "))
-        if not username or not password:
-            print("Fields cannot be empty.")
+        if not username:
+            print("Admin username cannot be empty.")
             return
+        try:
+            validate_password_strength(password)
+        except ValueError as error:
+            print("Password error:", error)
+            return
+
         if any(user.username == username for user in self.users):
             print("Username already exists.")
             return
@@ -348,8 +359,10 @@ class Marketplace(MarketplaceBase):
 
         new = input("New password: ").strip()
         confirm = input("Confirm new password: ").strip()
-        if not new or len(new) < 6:
-            print("New password must be at least 6 characters.")
+        try:
+            validate_password_strength(new)
+        except ValueError as error:
+            print("Password error:", error)
             return
         if new != confirm:
             print("Passwords do not match.")
@@ -359,6 +372,7 @@ class Marketplace(MarketplaceBase):
             return
 
         user.password = hash_password(new)
+        user.must_change_password = False
         self.save_users()
         print("Password updated successfully.")
 
@@ -370,23 +384,24 @@ class Marketplace(MarketplaceBase):
             print("Username cannot be empty.")
             return
 
+        generic_message = (
+            "If an account with that username exists, an administrator "
+            "will review the request. Please contact an admin to follow up."
+        )
+
         target = next(
             (u for u in self.users if u.username.lower() == username.lower()),
             None,
         )
-        if target is None:
-            print("No account with that username.")
+
+        if target is None or isinstance(target, Admin):
+            print(generic_message)
             return
 
-        if isinstance(target, Admin):
-            print("Admin passwords cannot be reset here. Ask another admin.")
-            return
-
-        # Reject duplicate pending requests for the same user.
         for row in self.read_password_requests():
             if row["username"].lower() == target.username.lower() \
                     and row["status"] == "Pending":
-                print("A reset request for this account is already pending.")
+                print(generic_message)
                 return
 
         request_id = "R" + str(self.count_password_requests() + 1).zfill(3)
@@ -394,8 +409,7 @@ class Marketplace(MarketplaceBase):
             writer = csv.writer(file)
             writer.writerow([request_id, target.username, "Pending"])
 
-        print("Reset request submitted. Reference:", request_id)
-        print("An administrator will set a temporary password for you.")
+        print(generic_message)
 
     def read_password_requests(self):
         """Return all password reset request rows as dicts."""
@@ -442,19 +456,30 @@ class Marketplace(MarketplaceBase):
             self.save_password_requests(rows)
             return
 
+        print("\nIMPORTANT: You are about to reset the password for:", target.username)
+        print("Verify the requester's identity through an out-of-band channel")
+        print("(in person, known phone number, etc.) before assigning a temporary password.")
+        confirm = input("Have you verified the requester's identity? (y/n): ").strip().lower()
+        if confirm != "y":
+            print("Request left as Pending. No password was changed.")
+            return
+
         temp_password = input("Temporary password to assign (min 6 chars): ").strip()
-        if len(temp_password) < 6:
-            print("Temporary password must be at least 6 characters.")
+        try:
+            validate_password_strength(temp_password)
+        except ValueError as error:
+            print("Password error:", error)
             return
 
         target.password = hash_password(temp_password)
+        target.must_change_password = True
         self.save_users()
 
         selected["status"] = "Resolved"
         self.save_password_requests(rows)
 
         print(f"Temporary password set for {target.username}.")
-        print("Tell the user to log in and immediately change their password.")
+        print("The user must change this password on next login.")
 
     def save_password_requests(self, rows):
         """Rewrite the password requests CSV safely."""
@@ -474,10 +499,15 @@ class Marketplace(MarketplaceBase):
                     if user.status == "suspended":
                         print("This account has been suspended. Please contact an admin.")
                         return None
-                    # Sellers need explicit admin approval before using seller features.
                     if isinstance(user, Seller) and user.status != "approved":
                         print("Seller account is", user.status + ". Please wait for admin approval.")
                         return None
+                    if getattr(user, "must_change_password", False):
+                        print("You must change your temporary password before continuing.")
+                        self.change_own_password(user)
+                        if getattr(user, "must_change_password", False):
+                            print("Password change was not completed. Logging out.")
+                            return None
                     print("Login successful!")
                     return user
 
@@ -1131,7 +1161,7 @@ class Marketplace(MarketplaceBase):
 
         with open(get_data_path("complaints.csv"), "r", newline="", encoding="utf-8") as file:
             reader = csv.DictReader(file)
-            return sum(1 for row in reader)
+            return sum(1 for _ in reader)
 
 # ============================================================
 # 1. ADMIN FUNCTIONS

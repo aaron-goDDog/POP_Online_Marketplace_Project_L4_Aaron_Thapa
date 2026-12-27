@@ -1,12 +1,13 @@
 class User:
     """Base class for all accounts in the marketplace."""
-    def __init__(self, user_id, username, password, status="approved"): 
+    def __init__(self, user_id, username, password, status="approved", must_change_password=False):
         """Created constructor for User class to store account details shared by all users"""
 
         self.user_id = user_id
         self.username = username
         self.password = password
         self.status = status
+        self.must_change_password = must_change_password
 
     def dashboard(self):
         """ Each subclass overrides this method so the same call displays a role-specific menu."""
@@ -36,6 +37,7 @@ class Seller(User):
         print("| 5. Restock product                           |")
         print("| 6. View my orders                            |")
         print("| 7. View sales report                         |")
+        print("| 8. Change password                           |")
         print("| 0. Logout                                    |")
         print("+----------------------------------------------+")
 

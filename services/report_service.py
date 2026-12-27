@@ -91,31 +91,6 @@ class ReportService:
         )
 
     # ==================================================
-    # REVENUE CALCULATIONS
-    # ==================================================
-
-    def calculate_total_revenue(self, seller_filter=None):
-        """Calculate total revenue without displaying the report."""
-
-        total_revenue = 0
-
-        for row in self.marketplace.read_order_records():
-
-            if row[9] == "Cancelled":
-                continue
-
-            if seller_filter is not None and row[5] != seller_filter:
-                continue
-
-            try:
-                total_revenue += float(row[8])
-
-            except (ValueError, IndexError):
-                continue
-
-        return total_revenue
-
-    # ==================================================
     # SALES CHART
     # ==================================================
 
