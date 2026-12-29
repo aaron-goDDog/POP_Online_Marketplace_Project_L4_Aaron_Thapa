@@ -153,7 +153,7 @@ class Marketplace(MarketplaceBase):
 
         file_headers = {
             "users.csv": [
-                "user_id", "username", "password", "role", "status"", must_change_password"
+                "user_id", "username", "password", "role", "status", "must_change_password"
             ],
             "products.csv": [
                 "product_id", "name", "category", "price",
@@ -224,7 +224,7 @@ class Marketplace(MarketplaceBase):
 
                     self.users.append(user)
 
-                except (KeyError, TypeError):
+                except (KeyError, TypeError, ValueError):
                     print("Invalid user record skipped.")
 
         if self._users_need_rehash_save:
